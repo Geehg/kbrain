@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import KineScene from './kine-scene';
+import ContextBasket from './context-basket';
 import { useKeySound } from './use-key-sound';
 import ActionEditor from './action-editor';
 import { ActionRunner, type ActionRunnerHandle } from './action-runner';
@@ -474,6 +475,7 @@ export default function Home() {
 
   return (
     <main className="app-shell">
+      <ContextBasket testing={keyTestEnabled}/>
       {toast && <div className="toast" role="status">✓ {toast}</div>}
       <input ref={importRef} type="file" accept="application/json" hidden onChange={importConfig} />
       <header className="topbar">

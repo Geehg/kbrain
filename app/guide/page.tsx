@@ -18,7 +18,7 @@ const manualUrl = 'https://cdn.shopify.com/s/files/1/0815/1800/2452/files/Nova_K
 
 const contents = [
   ['device','장치 도면'], ['start','빠른 시작'], ['connect','연결 방법'], ['keys','조합키'],
-  ['actions','앱·웹·AI 실행'], ['codex','GPT Codex 전용'], ['led-notifications','LED·작업 알림'], ['via','VIA 설정'], ['layout','플레이트 배열'], ['firmware','펌웨어'], ['package','구성품'],
+  ['actions','앱·웹·AI 실행'], ['context','컨텍스트 바구니'], ['codex','GPT Codex 전용'], ['led-notifications','LED·작업 알림'], ['via','VIA 설정'], ['layout','플레이트 배열'], ['firmware','펌웨어'], ['package','구성품'],
 ];
 
 function Combo({ keys, title, copy }: { keys:string[]; title:string; copy:string }) {
@@ -95,6 +95,12 @@ export default function GuidePage() {
             </div>
           </section>
 
+          <section id="context" className="guide-section">
+            <div className="section-number">CTX</div><div className="section-copy"><p className="guide-eyebrow">CONTEXT BASKET</p><h2>자료를 눈으로 모으고, 확인한 뒤 전달하기</h2><p>설정 화면 오른쪽 아래의 「컨텍스트 바구니」를 여세요. 텍스트·웹주소를 붙여넣거나 이미지·파일을 끌어놓으면 썸네일 카드가 생깁니다. 화면 캡처는 브라우저가 요청하는 창·탭 공유를 승인한 순간만 촬영하며, 촬영 후 공유를 종료합니다.</p>
+            <div className="step-list"><div><b>1</b><span><strong>담고 살펴보기</strong><small>카드를 선택해 이미지 확대, 제목·메모 편집, 순서 변경, 삭제를 할 수 있습니다. ‘전달에 포함’을 끄면 자료는 남기되 전달 묶음에서 제외됩니다.</small></span></div><div><b>2</b><span><strong>필요한 부분을 지정하기</strong><small>‘PDF 2~5쪽’처럼 사용할 범위를 메모하세요. 범위는 안내 문구이며 원본을 자르거나 PDF 본문을 추출하지는 않습니다. 웹주소 역시 링크만 보관합니다.</small></span></div><div><b>3</b><span><strong>전달 전에 검토하기</strong><small>‘전달 준비’에서 요청할 작업과 포함 자료를 확인한 뒤 지시문을 복사하고 자료 묶음을 내려받으세요. 원하는 AI에서 직접 붙여넣고 파일을 첨부하여 보냅니다. 자동 전송은 하지 않습니다.</small></span></div></div>
+            <aside className="diagram-note"><b>임시 초안과 브라우저 보관</b><p>기본은 현재 탭의 임시 초안입니다. 새로고침하거나 닫으면 사라집니다. 「이 브라우저에 보관」을 켠 경우에만 이 기기·이 사이트 주소에 저장하며, 끄면 보관본은 삭제되고 현재 초안만 남습니다. 서버 업로드·기기 간 동기화는 하지 않습니다. 파일당 10MB, 전체 50MB, 최대 30개입니다.</p></aside>
+            <p>키패드의 일반 키에 <kbd>Ctrl+Alt+Shift+B</kbd>를 지정하면 바구니를 열고, <kbd>Ctrl+Alt+Shift+C</kbd>로 클립보드를 담을 수 있습니다. 이 사이트가 활성화되어 있어야 하며 키 테스트·입력창 편집 중에는 가로채지 않습니다. 바구니 안의 휠 탐색 옵션을 켜고 E0를 「문서 · 이전 / 다음 페이지」로 설정하면 PageUp/Down으로 카드를 선택합니다. HOME/FN·BT 보호 키는 그대로 유지하세요. 다른 앱의 선택 영역을 자동 수집하는 기능은 포함되지 않습니다.</p></div>
+          </section>
           <section id="led-notifications" className="guide-section">
             <div className="section-number">LED</div><div className="section-copy"><p className="guide-eyebrow">LIGHTING · EVENT NOTIFICATIONS</p><h2>LED로 작업 상태를 알려줄 수 있나요?</h2>
               <h3>촬영 영상에 맞춘 유선 표시</h3><p>2026년 9월 12일 영상에서는 키 쪽 표시등이 흰색으로 유지되고, 바깥쪽 표시등은 청록 → 초록 → 노랑 → 분홍 → 보라 계열로 순환합니다. 3D의 기본 유선 표현은 이 모습을 재현합니다. 약 2초의 순환과 색·광량은 영상 기준 근사치이며, 기기의 실시간 측정값이 아닙니다. 설명서의 USB 기본 빨강은 별도 예시로 남겨 두었습니다.</p>

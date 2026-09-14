@@ -1,0 +1,127 @@
+.context-dock { position:fixed; right:20px; bottom:20px; width:300px; max-width:calc(100vw - 32px); z-index:30; font-size:14px; }
+.context-dock button,.context-dialog button,.context-dialog a { -webkit-tap-highlight-color:transparent; }
+.context-dock-open { width:100%; display:flex; align-items:center; gap:13px; background:#18201f; border:1px solid #38413e; color:#f8faf5; border-radius:17px; padding:16px; box-shadow:0 8px 32px #101c2433; text-align:left; cursor:pointer; font-size:15px; font-weight:650; }
+.context-dock-open small { display:block; font-size:12px; color:#b6c0bb; margin-top:5px; font-weight:400; }
+.context-dock-open>b { margin-left:auto; min-width:30px; height:30px; display:grid; place-items:center; border-radius:50%; background:#d0f13d; color:#18201f; }
+.context-dock-stack { font-size:29px; color:#d0f13d; }
+.context-dock>p { background:#fff; padding:10px 13px; border-radius:10px; box-shadow:0 4px 18px #14201b1a; line-height:1.5; margin:8px 0; overflow-wrap:anywhere; }
+.context-dock>p:empty { display:none; }
+.context-dock>p.context-dock-error { color:#a23028; border:1px solid #e9b6ac; }
+.context-peek { padding:12px; background:#f8faf6; border:1px solid #d2dad1; border-radius:16px; margin-bottom:8px; box-shadow:0 5px 30px #101c241f; animation:context-arrive .22s ease-out; }
+.context-peek>span { display:block; font-size:12px; margin:0 0 10px; color:#516050; }
+.context-peek>div { display:flex; gap:7px; }
+.context-peek button { flex:1; min-width:0; padding:0; border:1px solid #dce1d7; border-radius:8px; overflow:hidden; background:white; text-align:left; cursor:pointer; }
+.context-peek img,.context-peek .context-preview { width:100%; height:65px; object-fit:cover; }
+.context-peek .context-preview { padding:6px; }
+.context-peek .context-preview>span { font-size:19px; }
+.context-peek .context-preview p { font-size:10px; }
+.context-peek b { display:block; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:7px; }
+.context-dialog { position:fixed; inset:16px 16px 16px auto; margin:0; padding:0; width:min(790px,calc(100vw - 32px)); max-width:none; height:calc(100dvh - 32px); max-height:none; border:1px solid #d4dad1; border-radius:22px; background:#f7f8f3; color:#1b2422; box-shadow:0 30px 110px #05171440; font-size:15px; }
+.context-dialog::backdrop { background:#13202270; backdrop-filter:blur(5px); }
+.context-dialog * { box-sizing:border-box; }
+.context-shell { height:100%; display:flex; flex-direction:column; min-width:0; }
+.context-header { flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:24px 28px 18px; }
+.context-header>div>span { font-size:10px; font-family:monospace; letter-spacing:.13em; color:#69756b; }
+.context-header h2 { display:flex; align-items:center; gap:10px; font-size:27px; letter-spacing:-.05em; margin:6px 0 0; }
+.context-header h2 b { display:inline-grid; place-items:center; min-width:27px; height:27px; border-radius:9px; background:#e5eacb; font-size:14px; }
+.context-dialog button,.context-handoff a { color:inherit; border:1px solid #d2d9cf; border-radius:9px; background:#fff; padding:10px 13px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; transition:background .15s,border-color .15s; }
+.context-dialog button:hover { background:#edf1e5; border-color:#a1ae94; }
+.context-dialog button:disabled { opacity:.42; cursor:not-allowed; }
+.context-dialog button:focus-visible,.context-dialog a:focus-visible,.context-dialog summary:focus-visible,.context-dock button:focus-visible { outline:3px solid #6b842c; outline-offset:3px; }
+.context-header>button { width:40px; height:40px; padding:0; font-size:27px; }
+.context-privacy { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:12px 28px; border-top:1px solid #e0e4da; background:#eef1e7; font-size:12px; }
+.context-privacy>span { color:#416227; font-weight:700; }
+.context-privacy label { display:flex; align-items:center; gap:6px; margin-left:auto; cursor:pointer; }
+.context-privacy small { flex-basis:100%; color:#626d61; font-size:11px; }
+.context-dialog input[type=checkbox] { width:16px; height:16px; accent-color:#526e22; flex-shrink:0; margin:0; }
+.context-tabs { display:flex; gap:7px; padding:14px 28px 0; }
+.context-tabs button { flex:1; background:transparent; border-color:transparent; text-align:left; font-size:14px; }
+.context-tabs button[aria-current] { color:#202923; background:#e4e9d8; border-color:#cbd5bc; }
+.context-tabs span { margin-left:6px; opacity:.6; }
+.context-status { padding:12px 28px; min-height:40px; font-size:12px; color:#576648; line-height:1.5; }
+.context-error { color:#ad3028; }
+.context-body { flex:1; min-height:0; overflow:auto; padding:0 28px 28px; overscroll-behavior:contain; }
+.context-add { background:#fff; border:1px dashed #b7c2a7; border-radius:13px; padding:14px; }
+.context-add-buttons { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:12px; }
+.context-dialog textarea,.context-dialog input:not([type]),.context-dialog select { width:100%; min-width:0; display:block; color:#202923; font:inherit; font-size:14px; line-height:1.6; background:#fff; border:1px solid #d6ddd0; border-radius:8px; padding:11px 12px; }
+.context-dialog textarea { resize:vertical; min-height:88px; }
+.context-dialog textarea:focus,.context-dialog input:focus,.context-dialog select:focus { outline:2px solid #728b42; outline-offset:1px; }
+.context-dialog textarea::placeholder,.context-dialog input::placeholder { color:#83907e; }
+.context-add>textarea { border:0; background:#f5f7f0; }
+.context-add-footer { display:flex; align-items:center; gap:12px; justify-content:space-between; margin-top:11px; }
+.context-add-footer small { color:#737e6e; font-size:11px; max-width:330px; line-height:1.55; }
+.context-dialog .context-accent { background:#d0f13d; border-color:#c8e533; color:#263116; white-space:nowrap; }
+.context-dialog .context-accent:hover { background:#c2e730; border-color:#aacb29; }
+.context-empty { padding:46px 12px; text-align:center; }
+.context-empty>span { display:inline-grid; place-items:center; width:62px; height:62px; border:1px solid #d3dbbf; border-radius:18px; color:#6e8050; font-size:32px; background:#edf2df; }
+.context-empty h3 { margin:18px 0 9px; font-size:19px; letter-spacing:-.04em; }
+.context-empty p { font-size:14px; line-height:1.8; color:#7a8574; }
+.context-list-heading { display:flex; align-items:center; gap:12px; margin:23px 0 11px; font-size:13px; }
+.context-list-heading>span { margin-left:auto; color:#7a8573; font-size:11px; }
+.context-list-heading button { padding:6px 8px; font-size:11px; }
+.context-cards { display:flex; gap:12px; overflow-x:auto; padding:4px 4px 14px; scroll-padding:4px; scrollbar-width:thin; }
+.context-card { flex:0 0 171px; min-width:0; border:1px solid #d3dbcb; border-radius:12px; background:#fff; overflow:hidden; animation:context-arrive .2s ease-out; }
+.context-card.selected { border-color:#718840; outline:2px solid #a9c468; box-shadow:0 4px 14px #51651c12; }
+.context-card.excluded { opacity:.55; }
+.context-dialog .context-card-select { border:0; padding:0; border-radius:0; display:block; width:100%; text-align:left; font-weight:400; background:transparent; }
+.context-card-visual { height:118px; background:#e8e9e4; overflow:hidden; }
+.context-card-visual img { width:100%; height:100%; object-fit:cover; }
+.context-preview { height:100%; padding:15px; overflow:hidden; background:#eef0e7; }
+.context-preview>span { color:#71805f; font-size:27px; font-family:monospace; }
+.context-preview p { font-size:11px; line-height:1.5; margin:5px 0 0; color:#6b7760; overflow-wrap:anywhere; }
+.context-link { background:#e4edee; }
+.context-link>span,.context-link p { color:#4b7879; }
+.context-file { background:#eae7f1; }
+.context-file>span,.context-file p { color:#7b6e90; }
+.context-card-select>small { display:block; padding:10px 11px 4px; color:#7a8573; font-size:10px; }
+.context-card-select>b { display:block; padding:0 11px 10px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:13px; }
+.context-card>label { display:flex; align-items:center; gap:7px; border-top:1px solid #e9ede2; padding:9px 11px; font-size:11px; color:#637153; cursor:pointer; }
+.context-detail { margin-top:13px; border:1px solid #d5ddcd; border-radius:13px; padding:18px; background:#fff; }
+.context-detail>header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:17px; font-size:14px; }
+.context-detail>header>div { display:flex; gap:6px; }
+.context-detail>header button { padding:6px 12px; }
+.context-detail label,.context-review>label { display:flex; flex-direction:column; gap:7px; font-size:12px; font-weight:600; margin-top:16px; }
+.context-detail small,.context-detail>p { font-weight:400; font-size:11px; color:#7b8674; line-height:1.6; }
+.context-detail a { display:inline-block; margin-top:7px; font-size:12px; color:#527041; }
+.context-detail textarea[readonly] { background:#f4f6ef; }
+.context-image-large { display:block; width:100%; max-height:380px; object-fit:contain; background:#eef0eb; border:1px solid #e0e4d9; border-radius:10px; }
+.context-detail footer { display:flex; gap:7px; flex-wrap:wrap; margin-top:18px; padding-top:15px; border-top:1px solid #e2e7db; }
+.context-detail footer button { font-size:11px; padding:8px 10px; }
+.context-detail .context-delete { margin-left:auto; color:#a34e42; }
+.context-help { margin-top:22px; border-top:1px solid #dfe4d6; padding-top:16px; }
+.context-dialog summary { cursor:pointer; font-size:13px; color:#627351; }
+.context-help p { font-size:12px; line-height:1.8; color:#7c8675; }
+.context-help label { display:flex; align-items:center; gap:7px; font-size:12px; line-height:1.6; }
+.context-review-heading { padding:20px 0 10px; }
+.context-review-heading>span { font-size:12px; color:#6e8146; }
+.context-review-heading h3 { font-size:25px; letter-spacing:-.05em; margin:9px 0; }
+.context-review-heading p,.context-attachment-note { font-size:13px; color:#75806d; line-height:1.8; }
+.context-manifest { margin:18px 0; border:1px solid #dce2d2; border-radius:10px; padding:7px 14px; background:#f0f3e9; }
+.context-manifest p { display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:13px; }
+.context-manifest span { overflow-wrap:anywhere; min-width:0; }
+.context-manifest small { font-size:10px; flex-shrink:0; color:#7c866e; }
+.context-review details { margin-top:20px; }
+.context-review details textarea { min-height:220px; margin-top:10px; font-size:12px; background:#fff; }
+.context-handoff { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; }
+.context-handoff a { text-decoration:none; display:inline-flex; align-items:center; }
+.context-bottom { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px 28px; border-top:1px solid #d8e0d0; background:#f7f8f3; flex-shrink:0; }
+.context-bottom>span { font-size:12px; color:#7a866d; }
+@keyframes context-arrive { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:none; } }
+@media(max-width:540px) {
+  .context-dialog { inset:8px; width:calc(100vw - 16px); height:calc(100dvh - 16px); border-radius:16px; }
+  .context-header { padding:19px 16px 15px; }.context-header h2 { font-size:23px; }
+  .context-privacy { padding:11px 16px; }.context-tabs { padding:12px 16px 0; }.context-tabs button { padding:9px; font-size:13px; }
+  .context-status { padding:10px 16px; }.context-body { padding:0 16px 20px; }.context-bottom { padding:13px 16px; }
+  .context-add { padding:11px; }.context-add-buttons { gap:5px; }.context-add-buttons button { flex:1; font-size:11px; padding:9px 6px; white-space:nowrap; }
+  .context-add-footer { align-items:flex-end; }.context-add-footer small { font-size:10px; }
+  .context-add-footer button { font-size:11px; padding:9px; }.context-detail { padding:14px; }
+  .context-manifest p { display:block; }.context-manifest small { display:block; margin-top:4px; }
+  .context-handoff>* { flex:1 1 100%; justify-content:center; text-align:center; }.context-dock { right:16px; bottom:16px; }
+}
+@media(prefers-reduced-motion:reduce) { .context-peek,.context-card { animation:none; }.context-dialog button { transition:none; } }
+/* Keep working controls readable even in the narrow configurator panel. */
+.context-dialog { font-size:16px; }
+.context-dialog button,.context-dialog label,.context-handoff a,.context-dialog summary { font-size:14px; }
+.context-dialog small,.context-header>div>span,.context-card-select>small,.context-detail footer button,.context-peek b,.context-preview p { font-size:12px; }
+.context-help p,.context-review-heading p,.context-attachment-note,.context-status { font-size:14px; }
+.context-detail small { font-size:12px; }
