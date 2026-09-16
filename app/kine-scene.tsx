@@ -7,6 +7,7 @@ import KineLedControls from './kine-led-controls';
 import { DEFAULT_LED_SETTINGS, ledColor, ledLevel, resolveKineLeds, type LedSettings } from './kine-led';
 import './kine-scene.css';
 import { sampleKineTour, sampleKineTourLeds, TOUR_SHOTS } from './kine-tour';
+import { useProductFullscreen } from './use-product-fullscreen';
 
 type View = 'perspective' | 'top' | 'bottom' | 'left' | 'right' | 'ports' | 'leds';
 type StageSettings = { cinematic: boolean; floating: boolean; shadows: boolean; intensity: number };
@@ -37,6 +38,7 @@ const parts: Record<ModelPart, { title: string; copy: string }> = {
 };
 
 export default function KineScene(props: Props) {
+  const { viewerRef, expanded: fullscreenExpanded, mode: fullscreenMode, enter: enterFullscreen, exit: exitFullscreen } = useProductFullscreen();
   const mountRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<SceneApi | null>(null);
   const propsRef = useRef(props);
@@ -64,6 +66,7 @@ export default function KineScene(props: Props) {
   useEffect(() => {
     const interrupt = (event: Event) => {
       if (event.target instanceof Element && event.target.closest('[data-tour-control]')) return;
+      if (event instanceof KeyboardEvent && ['Tab', 'Escape'].includes(event.key)) return;
       interactedRef.current = true;
       apiRef.current?.tour(false);
     };
@@ -407,7 +410,15 @@ export default function KineScene(props: Props) {
     mountRef.current?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   };
 
-  return <section className={`kine-viewer ${stage.cinematic ? 'kine-cinematic' : ''}`} aria-label="NOVA KINE 3D 편집기">
+  const toggleFullscreen = () => {
+    if (fullscreenExpanded) { void exitFullscreen(); return; }
+    setStage(current => ({ ...current, cinematic: true }));
+    setPart(null);
+    if (!touring) apiRef.current?.tour(true);
+    void enterFullscreen();
+  };
+
+  return <section ref={viewerRef} className={`kine-viewer ${stage.cinematic ? 'kine-cinematic' : ''} ${fullscreenExpanded ? 'kine-fullscreen' : ''}`} role={fullscreenExpanded ? 'dialog' : undefined} aria-modal={fullscreenExpanded || undefined} aria-label={fullscreenExpanded ? 'NOVA KINE 전체화면 시연' : 'NOVA KINE 3D 편집기'}>
     <div className="kine-viewbar"><div className="kine-view-presets" aria-label="3D 시점">{views.map(([id, label]) => <button key={id} aria-pressed={view === id} disabled={!ready || !!error} onClick={() => selectView(id)}>{label}</button>)}</div><button className="kine-reset" disabled={!ready || !!error} onClick={() => selectView('perspective')} title="처음 시점으로">↺ <span>시점 초기화</span></button></div>
     <div className="kine-canvas-wrap">
       <div className="kine-stage-heading"><b>NOVA KINE</b><span>{stage.cinematic ? 'CINEMATIC LIGHTING' : '360° PRODUCT VIEW'}</span><span className={`kine-cable-status ${props.connected ? 'connected' : ''}`} role="status">{props.connected ? 'USB 모드 · 연결 확인됨' : 'USB-C 연결 확인 전'}</span></div>
@@ -421,6 +432,8 @@ export default function KineScene(props: Props) {
     <div className="kine-tour-bar">
       <div><span>{touring ? `HIGHLIGHT ${String(tourShot + 1).padStart(2, '0')} / ${TOUR_SHOTS.length}` : 'PRODUCT HIGHLIGHTS'}</span><strong>{touring ? TOUR_SHOTS[tourShot].title : '직접 조작 모드'}</strong></div>
       <button data-tour-control disabled={!ready || !!error || motionReduced} onClick={() => apiRef.current?.tour(!touring)}>{touring ? '시연 일시정지' : '시연 다시 재생'}</button>
+      <button data-tour-control data-fullscreen-toggle className="kine-fullscreen-toggle" aria-pressed={fullscreenExpanded} disabled={!fullscreenExpanded && (!ready || !!error)} onClick={toggleFullscreen}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={fullscreenExpanded ? 'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6' : 'M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6'}/></svg>{fullscreenExpanded ? '전체화면 종료' : '전체화면'}</button>
+      {fullscreenExpanded && <span className="kine-fullscreen-hint">{fullscreenMode === 'window' ? '창 전체 보기 · ' : ''}Esc로 돌아가기</span>}
       <small>{motionReduced ? '동작 줄이기 설정으로 자동 시연이 꺼져 있습니다.' : touring ? '라벨 숨김 · LED는 화면용 색상 연출입니다. 조작하면 멈추고 기존 설정으로 돌아갑니다.' : '회전·확대·키 선택을 자유롭게 사용할 수 있습니다.'}</small>
     </div>
     <div className="kine-studio-controls" aria-label="제품 시연 조명">

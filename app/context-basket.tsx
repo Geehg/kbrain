@@ -7,13 +7,16 @@ import './context-basket.css';
 const kinds = { text: '텍스트', link: '웹주소', image: '이미지', file: '파일' };
 const targets = { chatgpt: ['ChatGPT', 'https://chatgpt.com/'], claude: ['Claude', 'https://claude.ai/'], manual: ['다른 AI · 직접 전달', ''] } as const;
 function Preview({ item, large = false }: { item: ContextItem; large?: boolean }) {
-  const [src, setSrc] = useState('');
+  const imageRef = useRef<HTMLImageElement>(null);
   useEffect(() => {
-    if (item.kind !== 'image' || !item.blob) return;
-    const url = URL.createObjectURL(item.blob); setSrc(url);
-    return () => URL.revokeObjectURL(url);
+    const element = imageRef.current;
+    if (item.kind !== 'image' || !item.blob || !element) return;
+    const url = URL.createObjectURL(item.blob); element.src = url;
+    return () => { element.removeAttribute('src'); URL.revokeObjectURL(url); };
   }, [item.kind, item.blob]);
-  if (item.kind === 'image' && src) return <img className={large ? 'context-image-large' : ''} src={src} alt={item.title} />;
+  // Local Blob URLs stay in the browser; they must not use a server image optimizer.
+  // eslint-disable-next-line @next/next/no-img-element
+  if (item.kind === 'image' && item.blob) return <img ref={imageRef} className={large ? 'context-image-large' : ''} alt={item.title} />;
   return <div className={`context-preview context-${item.kind}`}><span>{item.kind === 'link' ? '↗' : item.kind === 'file' ? (item.filename?.split('.').at(-1)?.slice(0, 6).toUpperCase() || 'FILE') : 'Aa'}</span><p>{item.text || item.url || '원본 파일 보관 · 내용은 직접 첨부'}</p></div>;
 }
 function download(blob: Blob, name: string) {
@@ -33,7 +36,7 @@ export default function ContextBasket({ testing }: { testing: boolean }) {
   const selectedItem = items.find(item => item.id === selected) ?? items[0];
   const included = items.filter(item => item.included), brief = contextBrief(items, instruction);
   const total = items.reduce((n, item) => n + contextBytes(item), 0);
-  const updateItems = useCallback((next: ContextItem[]) => { current.current = next; setItems(next); }, []);
+  const updateItems = useCallback((next: ContextItem[]) => { current.current = next; setItems(next); setStorageStatus('보관 중…'); }, []);
   const message = useCallback((text: string) => { setNotice(text); setError(''); }, []);
 
   useEffect(() => {
@@ -47,7 +50,7 @@ export default function ContextBasket({ testing }: { testing: boolean }) {
   }, [updateItems]);
   useEffect(() => {
     if (!loaded || !keep) return;
-    setStorageStatus('보관 중…'); let active = true;
+    let active = true;
     const timer = setTimeout(() => { void saveContextDraft({ items, instruction }).then(() => { if (active) setStorageStatus('이 브라우저에 보관됨'); }).catch(() => { if (active) setStorageStatus('보관 실패 · 자료 묶음을 내려받아 주세요'); }); }, 300);
     return () => { active = false; clearTimeout(timer); };
   }, [items, instruction, keep, loaded]);
@@ -151,6 +154,7 @@ export default function ContextBasket({ testing }: { testing: boolean }) {
   });
   const persist = async (enabled: boolean) => {
     setKeep(enabled);
+    if (enabled) setStorageStatus('보관 중…');
     if (!enabled) {
       try { await saveContextDraft(null); setStorageStatus('브라우저 보관본 삭제 · 현재 탭의 초안은 유지'); }
       catch { setStorageStatus('보관본 삭제 실패 · 브라우저의 사이트 데이터 설정에서 삭제해 주세요.'); }
@@ -194,7 +198,7 @@ export default function ContextBasket({ testing }: { testing: boolean }) {
             </>}
             {!items.length && undo && <button onClick={() => { updateItems([undo.item]); setSelected(undo.item.id); setUndo(null); }}>마지막 삭제 취소</button>}
             <details className="context-help"><summary>키패드로 담기·카드 탐색</summary><p>이 사이트가 활성화된 상태에서만 동작합니다. 키 테스트 중에는 바구니 단축키를 받지 않습니다.</p><p>일반 키 두 개에 <b>Ctrl+Alt+Shift+B</b> (바구니 열기), <b>Ctrl+Alt+Shift+C</b> (클립보드 담기)를 설정할 수 있습니다. HOME/FN·BT 보호 키는 변경하지 마세요.</p><label><input type="checkbox" checked={wheel} onChange={event => setWheel(event.target.checked)}/>바구니가 열린 동안 PageUp / PageDown으로 카드 탐색</label><p>E0 휠을 기존 「문서 · 이전 / 다음 페이지」로 설정해 기기에 적용하면 사용할 수 있습니다. 입력창 편집 중에는 가로채지 않습니다. 다른 앱의 선택 영역을 직접 수집하는 Windows 연동은 아직 포함되지 않습니다.</p><p>파일당 10MB, 전체 50MB, 최대 30개. 브라우저 보관은 이 기기·이 주소에서만 유지되며 사이트 데이터 삭제 시 사라집니다. 중요한 자료는 묶음으로 내려받으세요.</p></details>
-          </> : <section className="context-review"><div className="context-review-heading"><span>전송 전에 한 번 더</span><h3>자료 {included.length}개로 무엇을 할까요?</h3><p>복사·내려받기는 전송이 아닙니다. AI 페이지에서 붙여넣고 원본을 첨부한 뒤 직접 보내세요.</p></div><label>AI에게 요청할 작업<textarea placeholder="예: 자료를 비교해 차이점과 개선안을 정리해 줘." value={instruction} maxLength={5000} onChange={event => setInstruction(event.target.value)}/></label><div className="context-manifest">{included.map((item, index) => <p key={item.id}><span>{index + 1}. {item.title}</span><small>{item.blob ? '원본 별도 첨부 필요' : item.url ? '링크만 포함' : '텍스트 포함'}</small></p>)}</div><label>전달할 AI<select value={target} onChange={event => setTarget(event.target.value as keyof typeof targets)}>{Object.entries(targets).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}</select></label><details open><summary>복사될 지시문 · 자료 확인</summary><textarea aria-label="전달할 지시문 미리보기" readOnly value={brief}/></details><div className="context-handoff"><button className="context-accent" disabled={!included.length} onClick={() => void perform(async () => { if (!navigator.clipboard?.writeText) throw Error('복사를 지원하지 않습니다. 위 지시문을 직접 선택해 복사하세요.'); await navigator.clipboard.writeText(brief); message('지시문을 복사했습니다. 이미지·파일은 별도로 첨부하세요.'); })}>① 지시문 복사</button><button disabled={!included.length || busy} onClick={exportBundle}>② 자료 묶음 내려받기 (.zip)</button>{targets[target][1] && <a href={targets[target][1]} target="_blank" rel="noreferrer">③ {targets[target][0]} 열기 ↗</a>}</div><p className="context-attachment-note">묶음에는 지시문과 ‘전달에 포함’한 원본만 들어갑니다. ZIP을 지원하지 않는 AI에서는 압축을 풀어 파일을 첨부하세요. 웹 본문 수집·파일 본문 분석·AI 자동 전송은 하지 않습니다.</p></section>}
+          </> : <section className="context-review"><div className="context-review-heading"><span>전송 전에 한 번 더</span><h3>자료 {included.length}개로 무엇을 할까요?</h3><p>복사·내려받기는 전송이 아닙니다. AI 페이지에서 붙여넣고 원본을 첨부한 뒤 직접 보내세요.</p></div><label>AI에게 요청할 작업<textarea placeholder="예: 자료를 비교해 차이점과 개선안을 정리해 줘." value={instruction} maxLength={5000} onChange={event => { setInstruction(event.target.value); setStorageStatus('보관 중…'); }}/></label><div className="context-manifest">{included.map((item, index) => <p key={item.id}><span>{index + 1}. {item.title}</span><small>{item.blob ? '원본 별도 첨부 필요' : item.url ? '링크만 포함' : '텍스트 포함'}</small></p>)}</div><label>전달할 AI<select value={target} onChange={event => setTarget(event.target.value as keyof typeof targets)}>{Object.entries(targets).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}</select></label><details open><summary>복사될 지시문 · 자료 확인</summary><textarea aria-label="전달할 지시문 미리보기" readOnly value={brief}/></details><div className="context-handoff"><button className="context-accent" disabled={!included.length} onClick={() => void perform(async () => { if (!navigator.clipboard?.writeText) throw Error('복사를 지원하지 않습니다. 위 지시문을 직접 선택해 복사하세요.'); await navigator.clipboard.writeText(brief); message('지시문을 복사했습니다. 이미지·파일은 별도로 첨부하세요.'); })}>① 지시문 복사</button><button disabled={!included.length || busy} onClick={exportBundle}>② 자료 묶음 내려받기 (.zip)</button>{targets[target][1] && <a href={targets[target][1]} target="_blank" rel="noreferrer">③ {targets[target][0]} 열기 ↗</a>}</div><p className="context-attachment-note">묶음에는 지시문과 ‘전달에 포함’한 원본만 들어갑니다. ZIP을 지원하지 않는 AI에서는 압축을 풀어 파일을 첨부하세요. 웹 본문 수집·파일 본문 분석·AI 자동 전송은 하지 않습니다.</p></section>}
         </div>
         <footer className="context-bottom"><span>{included.length}개 선택 / {items.length}개 보관</span><button className="context-accent" disabled={!included.length} onClick={() => setTab(tab === 'collect' ? 'review' : 'collect')}>{tab === 'collect' ? '전달 준비 →' : '← 자료 다시 보기'}</button></footer>
       </div>
