@@ -106,11 +106,11 @@ export default function GuidePage() {
               <h3>촬영 영상에 맞춘 유선 표시</h3><p>2026년 9월 12일 영상에서는 키 쪽 표시등이 흰색으로 유지되고, 바깥쪽 표시등은 청록 → 초록 → 노랑 → 분홍 → 보라 계열로 순환합니다. 3D의 기본 유선 표현은 이 모습을 재현합니다. 약 2초의 순환과 색·광량은 영상 기준 근사치이며, 기기의 실시간 측정값이 아닙니다. 설명서의 USB 기본 빨강은 별도 예시로 남겨 두었습니다.</p>
               <h3>먼저 화면에서 알림 패턴 시험하기</h3><p>설정 화면의 3D 보기 아래 LED 패널에서 「완료」, 「사용량·오류 중단」, 「질문·승인 대기」를 선택하세요. 「알림 해제」는 USB 연결 상태 표시로 돌아갑니다. 이 버튼은 실제 작업이 완료됐다는 뜻이 아니며 기기 설정을 바꾸지 않습니다.</p>
               <div className="step-list"><div><b>G</b><span><strong>완료 · 초록</strong><small>2.4초마다 부드럽게 점멸합니다.</small></span></div><div><b>R</b><span><strong>사용량·오류 중단 · 빨강</strong><small>초당 2.5회 점멸합니다. 일시적인 요청 제한과 사용량 소진은 서로 다른 원인으로 구분해야 합니다.</small></span></div><div><b>B</b><span><strong>질문·승인 대기 · 파랑</strong><small>초당 2.5회 점멸합니다. 모션 줄이기 또는 점멸 정지에서는 지속 점등합니다.</small></span></div></div>
-              <h3>실제 기기 LED 연동에 필요한 것</h3><p>제공된 LK-KINE VIA 정의에는 Lighting → logo의 색·밝기·효과·속도 항목이 있습니다. QMK/VIA에는 이 값을 USB로 읽고 바꾸는 통신 방식도 있습니다. 따라서 연동 가능성이 있지만, 이 기기의 펌웨어가 명령에 응답하는지, 어느 표시등을 바꾸는지, 연결·배터리 표시가 우선하는지는 실기 검증이 필요합니다. 두 LED를 각각 자유롭게 제어할 수 있다고 확인된 상태는 아닙니다.</p>
-              <p>구현 경로는 <b>앱의 작업 이벤트 → Windows 연동 프로그램 → USB LED 제어</b>입니다. 먼저 기존 조명을 읽어 백업하고, 일시적인 색 변경과 원상 복구를 검증해야 합니다. 이후 알림마다 저장 메모리를 다시 쓰지 않고 표시만 바꾸는 방식으로 확장합니다. Bluetooth 키 입력이 작동하더라도 같은 LED 설정 통신이 가능한 것은 아닙니다.</p>
-              <h3>앱마다 받을 수 있는 알림이 다릅니다</h3><p>Codex의 공식 notify 설정은 현재 agent-turn-complete 이벤트를 제공합니다. 이는 응답 차례의 종료이며 요청한 모든 작업의 성공을 보증하지 않습니다. 이 설정 하나로 질문·승인·사용량 소진까지 모두 구분할 수는 없습니다. 지금 사용하는 Codex 데스크톱과 이 사이트 사이에도 자동 알림 연결은 없습니다.</p>
-              <p>Claude Code는 Stop, StopFailure, Notification 등의 훅을 제공합니다. 지원되는 이벤트를 분류해 연동할 수 있지만, 질문 대기와 승인 요청은 사용하는 버전과 이벤트 종류를 확인해야 합니다. 일반 웹사이트나 Photoshop 작업은 해당 서비스의 웹훅·플러그인·API 등 별도 이벤트 출처가 필요합니다. 사이트 탭만 열어 두어서는 다른 앱의 완료 상태를 알 수 없습니다.</p>
-              <aside className="callout"><b>현재 제공 범위</b><p>영상 기반 3D 조명과 수동 알림 미리보기까지 구현되어 있습니다. Windows 미니앱은 작업 상태를 자체 창에 표시합니다. 기기의 LED를 직접 변경하지 않습니다. 기존에 받는 AutoHotkey 실행 파일도 LED 알림 기능은 포함하지 않습니다.</p></aside>
+              <h3>Windows 미니앱에서 Codex 알림 받기</h3>
+              <p>설정에서 Codex 작업 알림을 연결한 뒤 세션을 다시 열고 /hooks에서 확인하세요. 진행 중에는 보라색, 권한 요청에는 파란색, 응답이 끝나면 초록색, 중단되면 주황색으로 표시됩니다. 마지막 상태는 15분간 남습니다. 응답 종료만으로 작업 성공 여부를 알 수는 없으며 모든 질문이나 사용량 소진을 감지하지는 않습니다.</p>
+              <p>상단 LED 메뉴에서 실물 출력을 선택하세요. 두 옵션 모두 실행할 때마다 꺼져 있습니다. CODEX ONLY는 두 출력을 모두 Codex에 연결합니다. AI CONSOLE에서는 흰색은 Codex, USB RGB는 Claude Code에 연결합니다.</p>
+              <aside className="callout"><b>흰색 시험 · 숫자 입력에 주의하세요</b><p>첫 번째 등의 흰색 반응을 확인했습니다. Windows에서는 Num Lock을 1.6초간 반전해 PC 전체 숫자패드와 다른 키보드에도 영향을 줍니다. 숫자를 입력할 때는 끄세요. 비정상 종료 후에는 Num Lock을 확인하세요.</p></aside>
+              <p><b>USB RGB 시험 · 실험 기능</b>　설정 사이트와 VIA를 닫고 한 대만 유선 연결하세요. 녹색과 파란색이 차례로 보이는지 확인하세요. 알림은 VIA logo 그룹을 3.2초 바꾼 뒤 원래 설정으로 복원합니다. 복원 중에는 케이블을 유지하세요. Bluetooth에서는 RGB를 쓸 수 없고, 두 번째 등만 독립 제어되는지는 확인되지 않았습니다.</p>
               <div className="resource-row"><a href="https://learn.chatgpt.com/docs/config-file/config-advanced#notifications" target="_blank" rel="noreferrer">OpenAI 공식 알림 문서 ↗</a><a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noreferrer">Claude Code 훅 ↗</a><a href="https://github.com/qmk/qmk_firmware/blob/master/quantum/via.c" target="_blank" rel="noreferrer">QMK/VIA 조명 통신 ↗</a></div>
             </div>
           </section>
@@ -119,16 +119,20 @@ export default function GuidePage() {
             <div className="section-number">WIN</div>
             <div className="section-copy">
               <p className="guide-eyebrow">NOVA KINE · AI CONSOLE</p>
-              <h2>한 키패드로 Codex와 Claude Code 전환하기</h2>
+              <h2>Codex 전용으로 시작하기</h2>
+              <p><a href="/?preset=codex-only">CODEX ONLY 열기 →</a>　지정한 Windows 창에만 단축키를 보냅니다. 일반 ChatGPT 채팅과 Codex 모드는 자동으로 구별할 수 없으므로 Codex 모드를 열어 두세요.</p>
               <p><a href="/nova-console-win-x64.zip" download>Windows x64 미니앱 받기 ↓</a> · Windows 10 최신판 및 11용 서명되지 않은 휴대용 앱입니다. 압축을 개인 전용 폴더에 풀고 일반 사용자로 NovaConsole.exe를 실행하세요. 사이트는 설정 후 닫아도 됩니다.</p>
               <div className="step-list">
-                <div><b>1</b><span><strong>제어할 창 지정</strong><small>Codex 데스크톱에서 Codex 모드를 여세요. 미니앱에서 ‘Codex 창 지정’을 누른 뒤 3초 안에 해당 창을 클릭하세요. Windows Terminal의 전용 창에서 Claude Code를 실행하고 ‘Claude 터미널 지정’도 같은 방법으로 연결하세요. 하나만 써도 됩니다. 창을 닫거나 미니앱을 재시작하면 다시 지정하세요.</small></span></div>
-                <div><b>2</b><span><strong>사이트에서 AI CONSOLE 선택</strong><small>기존 설정을 내보내고 USB로 연결한 다음 배열을 확인하고 ‘프리셋을 기기에 적용’을 누르세요. Layer 0에 전용 신호를 기록합니다. HOME/FN과 BT 1–3은 보호됩니다. E0 읽기가 실패하면 휠 기록을 해제하고 다시 시도하세요.</small></span></div>
+                <div><b>1</b><span><strong>제어할 창 지정</strong><small>Codex 데스크톱에서 Codex 모드를 여세요. 미니앱에서 ‘Codex 창 지정’을 누른 뒤 3초 안에 해당 창을 클릭하세요. 창을 닫거나 미니앱을 재시작하면 다시 지정하세요.</small></span></div>
+                <div><b>2</b><span><strong>사이트에서 CODEX ONLY 선택</strong><small>이미 최신 AI CONSOLE을 적용해 오른쪽 4키로 무선을 제어한다면 같은 신호를 쓰므로 이 단계는 건너뛰세요. 처음이라면 기존 설정을 내보내고 USB로 연결한 다음 배열을 확인하고 ‘프리셋을 기기에 적용’을 누르세요. Layer 0에 전용 신호를 기록합니다. HOME/FN과 BT 1–3은 보호됩니다. E0 읽기가 실패하면 휠 기록을 해제하고 다시 시도하세요.</small></span></div>
                 <div><b>3</b><span><strong>설정 → 신호 테스트</strong><small>키를 누르고 휠을 돌려 미니앱 상단에 번호와 동작이 뜨는지 확인하세요. 테스트를 끄고 SLOT 1로 전환해 보세요. Bluetooth에서도 같은 신호를 사용합니다. 다른 PC에서는 그 PC에도 미니앱이 필요합니다.</small></span></div>
                 <div><b>4</b><span><strong>자주 쓰는 동작 바꾸기</strong><small>사이트에서 키를 클릭하거나 휠 편집을 열어 동작을 고르세요. ‘미니앱 설정 받기’로 저장한 nova-console.json을 미니앱 창에 끌어 놓고 확인하세요. 처음 기본값을 쓸 때는 생략하세요. 설정은 이 PC에 저장되며 실시간 동기화되지 않습니다.</small></span></div>
               </div>
               <h3>휠 옆 세 버튼을 한 번에 바꾸기</h3>
-              <p>AI CONSOLE의 ‘휠 옆 버튼’에서 아래 구성을 고르거나 버튼별로 편집하세요. 새 배열을 USB로 한 번 적용한 뒤에는 변경한 미니앱 설정 JSON만 미니앱 창에 놓으면 됩니다. 기존 미니앱도 그대로 쓸 수 있습니다.</p>
+              <p>휠에서 가까운 순서로 CODEX는 지정 창으로 복귀, CHECK는 응답이 필요한 다음 작업, NEW는 새 대화입니다. CHECK는 요청을 승인하지 않습니다. 키와 휠 동작을 바꾼 뒤에는 설정 JSON만 다시 넣으세요.</p>
+              <p>기본값의 PROJECT는 프로젝트 선택, FILES는 파일 검색, SIDE CHAT은 보조 대화, MODEL은 최근 모델, REVIEW는 변경 검토, PANEL은 터미널을 엽니다. Plate D의 추가 키는 자료 취소, 추론 수준 선택, 미니앱 표시 전환입니다.</p>
+              <h3>두 도구를 번갈아 쓰려면</h3>
+              <p>AI CONSOLE의 설정 JSON을 미니앱에 넣고 Claude Code를 실행한 Windows Terminal 전용 창을 지정하세요. Codex 전용으로 돌아가려면 CODEX ONLY 설정을 다시 넣거나 미니앱 설정에서 기본값을 복원하세요.</p>
               <div className="combo-grid">
                 <Combo keys={['AI 전환']} title="CODEX · CLAUDE · AUTO" copy="휠 옆부터 Codex 고정, Claude 터미널 고정, 최근 연결 창 따라가기입니다."/>
                 <Combo keys={['자료 수집']} title="COLLECT · UNDO · BUNDLE" copy="클립보드 담기, 마지막 자료 제거, 묶음 복사 순서입니다."/>
@@ -140,7 +144,7 @@ export default function GuidePage() {
               <p>COLLECT는 직접 복사한 텍스트·이미지·파일 경로를 메모리에 담습니다. BUNDLE로 텍스트 묶음을 복사한 뒤 검토하고 붙여넣으세요. 파일은 직접 첨부하고 가장 최근 이미지는 ‘이미지 복사’를 이용하세요. 웹 바구니와 별개이며 종료하면 비워집니다.</p>
               <h3>작업 알림 연결은 선택 사항입니다</h3>
               <p>미니앱의 ‘설정 → 작업 알림’에서 사용하는 도구만 연결하세요. 기존 사용자 설정 파일을 옆에 백업한 뒤 Codex의 hooks.json 또는 Claude의 settings.json에 실행 파일 경로를 등록합니다. 세션을 재시작한 뒤 /hooks에서 검토하세요. 앱 이동·삭제 전에 반드시 해제하세요.</p>
-              <p>지원하는 로컬 환경에서 진행·입력 대기·응답 종료·중단 및 Claude 오류 등 마지막 이벤트를 최근 6개 세션까지 표시합니다. 대화 번호와 무관하며 실제 LED는 변경하지 않습니다. 앱이 꺼져 있을 때 발생한 이벤트는 복구되지 않습니다. WSL·원격 환경과 훅을 차단한 조직에서는 알림이 제한됩니다.</p>
+              <p>지원하는 로컬 환경에서 진행·입력 대기·응답 종료·중단 및 Claude 오류 등 마지막 이벤트를 최근 6개 세션까지 표시합니다. 대화 번호와 무관하며 <a href="#led-notifications">실물 LED 알림은 선택 사항입니다.</a> 앱이 꺼져 있을 때 발생한 이벤트는 복구되지 않습니다. WSL·원격 환경과 훅을 차단한 조직에서는 알림이 제한됩니다.</p>
               <h3>키가 반응하지 않을 때</h3>
               <p>관리자 권한 없이 두 앱을 실행하고, 입력 정지와 테스트 모드를 해제하세요. 창 전환이 막히면 대상 창을 직접 선택하세요. 전역 단축키는 모든 키보드에서 공유되며 F13–F24 조합이 충돌할 수 있습니다. 전용 터미널의 모든 탭에서 Claude가 실행 중인지, 앱의 기본 단축키를 바꾸지 않았는지 확인하세요.</p>
               <p><a href={CODEX_COMMANDS_URL} target="_blank" rel="noreferrer">Codex 단축키</a> · <a href="https://developers.openai.com/codex/hooks" target="_blank" rel="noreferrer">Codex 알림</a> · <a href="https://code.claude.com/docs/en/keybindings" target="_blank" rel="noreferrer">Claude Code 단축키</a> · <a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noreferrer">Claude Code 알림</a></p>
@@ -153,7 +157,7 @@ export default function GuidePage() {
               <h3>각 키가 실제로 하는 일</h3><p>Plate A·B·C는 아래 첫 세 동작을 휠 옆에 배치하며, HOME/FN 다음 17개를 메인 키에 배치합니다. 독립 4키에는 BT1·BT2·BT3·HOME/FN이 고정됩니다. Plate D에는 마지막 3개가 추가됩니다. 가로·세로 회전은 표시 방향만 바꾸며 해당 키의 매트릭스 주소는 유지합니다.</p>
               <div className="combo-grid">{CODEX_BINDINGS.map(([label, shortcut, description]) => <Combo key={label} keys={[shortcut]} title={label} copy={description}/>)}</div>
               <h3>휠 E0 · 양방향 설정</h3><p>기본은 이전 / 다음 작업·탭 전환입니다. 글자 크기 또는 PageUp/PageDown으로 바꿀 수 있습니다. 시계·반시계는 기기 기준이며 화면 회전으로 뒤집지 않습니다. VIA의 엔코더 읽기·쓰기 명령을 지원하는 펌웨어에서만 기록하고 다시 읽어 검증합니다. 지원 확인이 실패하면 키를 포함해 기록 전에 중단합니다. 이때 「기기 휠 설정 유지」로 바꾸고 키만 적용하세요.</p>
-              <aside className="callout"><b>실제 입력과 자동화의 경계</b><p>RECENT 1–6은 최근 작업 순서이지 고정된 에이전트 여섯 개가 아닙니다. MODEL은 선택 메뉴, REVIEW는 리뷰 화면, TERMINAL은 패널을 엽니다. 자동 승인·코드 실행·모델 변경·작업 완료 감지는 하지 않습니다. 휠 누름 입력은 별도 스위치가 확인되지 않아 할당하지 않았습니다. 연결 상태 LED와 AI 작업 알림 LED도 별개이며 현재 물리 LED 자동 연동은 제공하지 않습니다.</p></aside>
+              <aside className="callout"><b>실제 입력과 자동화의 경계</b><p>RECENT 1–6은 최근 작업 순서이지 고정된 에이전트 여섯 개가 아닙니다. MODEL은 최근 모델 목록, REVIEW는 리뷰 화면, TERMINAL은 패널을 엽니다. 자동 승인·코드 실행·모델 변경·작업 완료 감지는 하지 않습니다. 휠 누름 입력은 별도 스위치가 확인되지 않아 할당하지 않았습니다. 연결 상태 LED와 AI 작업 알림 LED도 별개이며 작업 알림에는 Windows 미니앱이 필요합니다.</p></aside>
               <div className="warning"><b>활성 창과 입력 위치를 먼저 확인하세요</b><p>기기는 일반 키보드 입력을 보냅니다. 다른 앱을 선택하면 그 앱이 키를 받습니다. Ctrl+C는 터미널에서 명령 중단, Ctrl+V는 터미널 붙여넣기로 작동할 수 있습니다. 사이트의 「실행 전 확인」은 직접 키 입력을 막지 못합니다. 최근 작업의 순서는 사용하면서 바뀔 수 있고 음성 기능은 해당 앱 버전과 권한에 따라 달라집니다.</p></div>
               <h3>유사 사례에서 도입한 것과 제외한 것</h3><p><a href="https://github.com/dazer1234/codex-stream-deck" target="_blank" rel="noreferrer">codex-stream-deck</a>는 Stream Deck와 Codex Micro 연결을 다루는 비공식 프로젝트입니다. 작업 슬롯·상태 표시라는 사용 방식은 참고할 수 있지만, NOVA KINE을 꽂는 것만으로 호환되지 않으며 내부 연결 방식은 앱 업데이트에 따라 바뀔 수 있습니다. 이번 구현은 공식 단축키와 VIA 프로토콜을 사용하고 앱 패치·내부 통신 가로채기는 도입하지 않았습니다.</p>
               <p>공식 근거: <a href={CODEX_COMMANDS_URL} target="_blank" rel="noreferrer">데스크톱 Windows 단축키</a> · <a href="https://learn.chatgpt.com/docs/features/codex-micro" target="_blank" rel="noreferrer">Codex Micro</a> · <a href="https://github.com/qmk/qmk_firmware/blob/master/quantum/via.c" target="_blank" rel="noreferrer">QMK VIA 엔코더 프로토콜</a>. 확인: 2026-09-12. Windows 앱·실물 장치에서의 전체 동작 검증은 사용 환경에서 추가 확인이 필요합니다.</p>

@@ -17,9 +17,24 @@ import (
 //go:embed default.json
 var defaults []byte
 
+//go:embed solo.json
+var soloDefaults []byte
+
 type Profile struct {
 	Version int
+	Target  string
 	Actions []string
+}
+
+func (p Profile) solo() bool { return p.Version == 2 && p.Target == "codex" }
+func (p Profile) allows(agent string) bool {
+	return agent == "Codex" || (!p.solo() && agent == "Claude")
+}
+func (p Profile) rgbAgent() string {
+	if p.solo() {
+		return "Codex"
+	}
+	return "Claude"
 }
 
 var valid = map[string]bool{"off": true}
@@ -33,11 +48,15 @@ func init() {
 }
 func parseProfile(b []byte) (p Profile, err error) {
 	bad := errors.New("NOVA KINE 전용 설정 파일을 확인하세요.")
-	if len(b) > 16384 || json.Unmarshal(b, &p) != nil || p.Version != 1 || len(p.Actions) != 26 {
+	if len(b) > 16384 || json.Unmarshal(b, &p) != nil || (!p.solo() && (p.Version != 1 || p.Target != "")) || len(p.Actions) != 26 {
 		return p, bad
 	}
 	for i, a := range p.Actions {
-		if !valid[a] || (a == "home") != (i == 3) {
+		allowed := valid[a]
+		if p.solo() {
+			allowed = a != "claude" && a != "auto" && (allowed || len(shortcut(a, false).keys) > 0)
+		}
+		if !allowed || (a == "home") != (i == 3) {
 			return p, bad
 		}
 	}
@@ -76,6 +95,8 @@ func shortcut(a string, claude bool) chord {
 		}[a]
 	}
 	return map[string]chord{
+		"project": {"프로젝트 선택", []int{ctrl, alt, shift, 'O'}}, "effort": {"추론 수준", []int{ctrl, shift, 'M'}},
+		"files": {"파일 검색", []int{ctrl, 'P'}}, "side": {"보조 대화", []int{ctrl, alt, 'S'}},
 		"model": {"최근 모델", []int{alt, 'M'}}, "attention": {"응답 대기", []int{ctrl, alt, 'A'}},
 		"review": {"변경 검토", []int{ctrl, shift, 'G'}}, "find": {"대화 검색", []int{ctrl, 'F'}},
 		"command": {"명령 메뉴", []int{ctrl, shift, 'P'}}, "new": {"새 대화", []int{ctrl, 'N'}},

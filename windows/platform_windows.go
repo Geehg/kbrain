@@ -170,11 +170,11 @@ func loadProfile(path string, remember bool) error {
 		if e = os.MkdirAll(appDir(), 0700); e != nil {
 			return e
 		}
-		if e = save(filepath.Join(appDir(), "console.json"), b); e != nil {
+		if e = save(filepath.Join(appDir(), "console-v2.json"), b); e != nil {
 			return e
 		}
 	}
-	profile = next
+	setProfile(next)
 	return nil
 }
 func paths(drop uintptr) []string {
@@ -350,7 +350,11 @@ func receive(code, id uintptr) {
 		return
 	}
 	s := signal{names[int(code)/len(states)], fmt.Sprintf("%08x", uint32(id)), states[int(code)%len(states)], time.Now().UnixMilli()}
+	if !profile.allows(s.Agent) {
+		return
+	}
 	recent = update(recent, s)
+	lightEvent(s)
 	if s.State == "입력 대기" || s.State == "오류" || s.State == "응답 종료" {
 		ui("FlashWindow", window, 1)
 		note(s.Agent + " · " + s.State)

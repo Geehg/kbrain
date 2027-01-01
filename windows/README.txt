@@ -1,20 +1,36 @@
-NOVA KINE   /   AI Console 1.0   ·   Windows x64
+NOVA KINE   /   Codex Only 1.2   ·   Windows x64
 https://kbrain-ai-command-deck.kuriworks.chatgpt.site/guide#miniapp
 
 01   압축을 개인 전용 폴더에 풀고 NovaConsole.exe를 일반 권한으로 실행하세요.
      Windows 10 최신판 및 11용입니다. 코드 서명은 없습니다.
 02   Codex 창 지정을 누르고 3초 안에 Codex 데스크톱을 클릭하세요.
-     Claude는 전용 Windows Terminal 창에 실행한 뒤 같은 방식으로 지정하세요.
-     전용 창의 모든 탭에서 Claude를 실행하세요. 창을 다시 열면 재지정하세요.
-03   사이트에서 AI CONSOLE을 선택하고 USB로 프리셋을 적용하세요.
+     Codex 모드를 열어 두세요. 창을 다시 열면 재지정하세요.
+03   사이트에서 CODEX ONLY를 선택하고 USB로 프리셋을 적용하세요.
      미니앱 설정의 신호 테스트를 켜서 키와 휠을 확인하고 다시 끄세요.
      휠 기록 미지원 시 해당 옵션을 끄고 키만 적용하세요.
-04   CODEX / CLAUDE는 한 창으로 고정하고 AUTO는 최근 연결 창을 따릅니다.
-     SLOT 1–6은 최근 대화 / 터미널 탭 순서입니다. 휠은 이전 / 다음입니다.
-     NEW로 터미널 탭을 추가하면 Claude는 직접 실행하세요.
+04   휠 옆은 CODEX 복귀 / CHECK 응답 대기 작업 / NEW 새 대화입니다.
+     SLOT 1–6은 최근 대화 순서입니다. 휠은 이전 / 다음 대화 또는 탭입니다.
+     오른쪽의 BT1–3과 HOME/FN은 그대로 유지됩니다.
 05   동작을 변경했다면 사이트에서 받은 nova-console.json을 앱에 놓으세요.
-     %LOCALAPPDATA%\NovaKineConsole\console.json에 저장됩니다.
-     기본값 복원은 미니앱 설정에서 할 수 있습니다. 웹 설정과 독립적입니다.
+     %LOCALAPPDATA%\NovaKineConsole\console-v2.json에 저장됩니다.
+     이전 console.json은 보존합니다. 설정의 기본값 복원은 Codex 전용입니다.
+     AI CONSOLE 설정을 가져온 경우에만 Claude 터미널과 자동 전환이 열립니다.
+
+LED   설정에서 Codex 작업 알림을 연결하세요. 마지막 상태 표시가 15분 유지됩니다.
+이전 버전에서 연결한 Claude 훅은 전용 모드에서 무시됩니다. 설정에서 해제할 수 있습니다.
+앱을 옮기려면 기존 작업 알림을 해제한 뒤 종료하세요.
+상단 LED 메뉴에서 필요한 실물 출력만 켜세요. 재실행하면 두 옵션은 꺼집니다.
+· Codex는 Num Lock 상태를 1.6초 동안 반전해 첫 번째 흰색 등을 사용합니다.
+  이 기능은 PC 전체의 숫자키 입력과 다른 키보드에도 영향을 줍니다.
+  숫자 입력 중에는 사용하지 마세요. 비정상 종료 시 Num Lock을 직접 확인하세요.
+· Codex는 유선 VIA logo 조명 그룹을 3.2초간 변경할 수 있습니다. 실험 기능입니다.
+  두 도구 전환 모드에서만 이 조명을 Claude Code에 배정합니다.
+  파랑은 입력 대기, 녹색은 응답 종료, 주황은 중단, 빨강은 오류를 나타냅니다.
+  먼저 VIA와 설정 사이트를 닫고 장치 한 대만 연결한 다음 녹색 → 파랑을
+  시험하세요. 복원이 끝날 때까지 USB를 뽑지 마세요. 원상 복구가 확인되지
+  않으면 VIA에서 원래 조명을 확인하세요. 이 기능은 Bluetooth에서 동작하지 않습니다.
+· 입력 대기, 응답 종료, 중단 및 오류에만 실물 알림을 보냅니다.
+  RGB가 어떤 등을 바꾸는지 육안 확인 후 사용하세요. 두 개의 RGB 출력은 보장되지 않습니다.
 
 앱은 활성 창을 전환해 기본 단축키를 보냅니다. 장치 구분 없이 모든 키보드의
 Ctrl+Alt(+Shift)+F13–24와 Ctrl+Shift+F13–14 조합에 반응합니다.

@@ -1,6 +1,6 @@
 import type { DeckAction } from './deck-actions';
 
-export const CODEX_COMMANDS_URL = 'https://learn.chatgpt.com/docs/reference/commands';
+export const CODEX_COMMANDS_URL = 'https://learn.chatgpt.com/docs/app/commands';
 // Windows desktop defaults, verified 2026-09-12. These are keystrokes, not API commands.
 // Index 3 is the physical HOME/FN position. The first 21 positions fit plates A–C.
 export const CODEX_BINDINGS = [
@@ -11,7 +11,7 @@ export const CODEX_BINDINGS = [
   ['RECENT 1', 'Ctrl+Alt+1', '최근 작업 1 열기'],
   ['RECENT 2', 'Ctrl+Alt+2', '최근 작업 2 열기'],
   ['RECENT 3', 'Ctrl+Alt+3', '최근 작업 3 열기'],
-  ['MODEL', 'Ctrl+Shift+M', '모델 선택 메뉴 열기 · 모델을 자동 변경하지 않음'],
+  ['MODEL', 'Alt+M', '최근 모델 목록 열기 · 모델을 자동 변경하지 않음'],
   ['RECENT 4', 'Ctrl+Alt+4', '최근 작업 4 열기'],
   ['RECENT 5', 'Ctrl+Alt+5', '최근 작업 5 열기'],
   ['RECENT 6', 'Ctrl+Alt+6', '최근 작업 6 열기'],

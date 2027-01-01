@@ -63,13 +63,27 @@ func refresh() {
 		ui("InvalidateRect", window, 0, 0)
 	}
 }
+func setProfile(next Profile) {
+	cancelLights()
+	whiteOn, rgbOn = false, false
+	queued, recent = nil, nil
+	lights = lamps{}
+	bind, active, mode = -1, 0, 0
+	profile = next
+	if profile.solo() {
+		mode = 1
+		targets[1] = target{}
+	}
+	refresh()
+}
+
 func choose(i int) {
 	bind = i
 	deadline = time.Now().Add(3 * time.Second)
 	note(names[i] + " 창을 지금 클릭하세요. 3초 후 연결합니다.")
 }
 func auto() {
-	if mode != 0 {
+	if profile.solo() || mode != 0 {
 		return
 	}
 	h := foreground()
@@ -95,6 +109,12 @@ func queue(index int) {
 	action(a)
 }
 func action(a string) {
+	if closing {
+		return
+	}
+	if profile.solo() && (a == "claude" || a == "auto" || a == "bind1" || a == "on1") {
+		return
+	}
 	auto()
 	switch a {
 	case "bind0", "bind1":
@@ -139,6 +159,7 @@ func action(a string) {
 			ui("ShowWindow", window, 6)
 		}
 	case "pause":
+		cancelLights()
 		queued = nil
 		note("단축키 설정 변경")
 		register(paused)
@@ -157,18 +178,24 @@ func action(a string) {
 			z--
 		}
 		ui("SetWindowPos", window, z, 0, 0, 0, 0, 0x13)
+	case "led", "steady", "white", "whitetest", "rgb", "rgbtest":
+		ledAction(a)
 	case "help":
+		ledPage = false
 		help = !help
 	case "clearstatus":
+		lights = lamps{}
+		cancelLights()
 		recent = nil
 		note("상태 기록을 지웠습니다.")
 	case "reset":
-		if alert("기본 키 배열을 복원할까요? 기기에 기록된 신호는 바뀌지 않습니다.", true) {
-			if e := os.Remove(filepath.Join(appDir(), "console.json")); e != nil && !os.IsNotExist(e) {
+		if alert("Codex 전용 기본 배열을 복원할까요? 기기에 기록된 신호는 바뀌지 않습니다.", true) {
+			if e := os.Remove(filepath.Join(appDir(), "console-v2.json")); e != nil && !os.IsNotExist(e) {
 				note("설정 초기화 실패")
 				return
 			}
-			profile, _ = parseProfile(defaults)
+			p, _ := parseProfile(soloDefaults)
+			setProfile(p)
 			note("기본값 복원")
 			register(!paused)
 		}
@@ -215,13 +242,18 @@ func tick() {
 		targets[i] = t
 		active = i
 		mode = 0
-		note(names[i] + " 연결 · 자동 전환")
+		if profile.solo() {
+			mode = 1
+			note("Codex 연결 · 이 창에 고정")
+		} else {
+			note(names[i] + " 연결 · 자동 전환")
+		}
 	}
 	if len(queued) == 0 {
 		return
 	}
 	q := queued[0]
-	if time.Since(q.at) > time.Second || bind >= 0 {
+	if (profile.solo() && q.dest != 0) || time.Since(q.at) > time.Second || bind >= 0 {
 		queued = nil
 		note("입력 취소 · 다시 시도하세요.")
 		return
@@ -280,11 +312,31 @@ func paint(h uintptr) {
 		label(dc, b, title, fg, 1, true)
 		buttons = append(buttons, button{b, a})
 	}
-	text(16, 12, 258, "NOVA KINE   /   AI CONSOLE", paper, 2)
+	heading := "NOVA KINE   /   AI CONSOLE"
+	if profile.solo() {
+		heading = "NOVA KINE   /   CODEX"
+	}
+	text(16, 12, 211, heading, paper, 2)
+	btn(232, 8, 52, "LED", "led", ledPage)
 	btn(290, 8, 54, "고정", "pin", top)
 	btn(350, 8, 54, "설정", "help", help)
 	text(16, 46, 388, status, lime, 1)
-	if help {
+	if ledPage {
+		text(16, 80, 388, "01   Codex   /   흰색 · Num Lock", paper, 2)
+		text(16, 110, 388, "전체 PC의 숫자키 상태가 1.6초간 바뀝니다.", mute, 1)
+		btn(16, 145, 190, "흰색 시험", "whitetest", false)
+		btn(214, 145, 190, "흰색 알림 "+onOff(whiteOn), "white", whiteOn)
+		text(16, 204, 388, "02   "+profile.rgbAgent()+"   /   RGB · USB 실험", paper, 2)
+		text(16, 234, 388, "VIA 연결을 닫고 USB 케이블을 유지하세요.", mute, 1)
+		btn(16, 269, 190, "녹색 → 파랑 시험", "rgbtest", false)
+		btn(214, 269, 190, "RGB 알림 "+onOff(rgbOn), "rgb", rgbOn)
+		text(16, 328, 388, "작업 알림은 설정에서 연결하세요.", mute, 1)
+		text(16, 358, 388, "입력 대기 · 종료 · 중단 · 오류 때 잠시 표시합니다.", mute, 0)
+		text(16, 386, 388, "실물 출력은 앱을 다시 열면 꺼집니다.", mute, 0)
+		text(16, 414, 388, "두 표시등의 실제 반응은 직접 확인하세요.", mute, 0)
+		btn(16, 458, 190, "화면 점멸 정지", "steady", steady)
+		btn(214, 458, 190, "돌아가기", "led", true)
+	} else if help {
 		text(16, 87, 380, "설정 파일   /   사이트에서 받은 JSON을 창에 놓으세요.", paper, 1)
 		btn(16, 122, 124, "기본값 복원", "reset", false)
 		btn(146, 122, 124, "신호 테스트", "test", checking)
@@ -292,23 +344,36 @@ func paint(h uintptr) {
 		text(16, 174, 380, "작업 알림   /   선택 사항", paper, 2)
 		for i, n := range names {
 			y := 214 + i*44
+			if profile.solo() && i == 1 {
+				text(16, y, 165, "이전 Claude 훅 정리", mute, 0)
+				btn(300, y-4, 104, "해제", "off1", false)
+				continue
+			}
 			text(16, y, 160, n, mute, 1)
 			btn(192, y-4, 100, "연결", "on"+fmt.Sprint(i), false)
 			btn(300, y-4, 104, "해제", "off"+fmt.Sprint(i), false)
 		}
-		for i, line := range []string{"앱을 보관할 폴더로 옮긴 뒤 연결하세요.", "기존 설정은 파일 옆에 백업됩니다.", "세션 재시작 후 /hooks에서 검토하세요.", "알림은 미니앱 실행 중에만 수신합니다.", "이동·삭제 전에는 두 연결을 해제하세요."} {
+		for i, line := range []string{"앱을 보관할 폴더로 옮긴 뒤 연결하세요.", "기존 설정은 파일 옆에 백업됩니다.", "세션 재시작 후 /hooks에서 검토하세요.", "알림은 미니앱 실행 중에만 수신합니다.", "이동·삭제 전에는 알림 연결을 해제하세요."} {
 			text(16, 308+i*26, 388, line, mute, 1)
 		}
 		btn(16, 460, 190, "상태 기록 지우기", "clearstatus", false)
 		btn(214, 460, 190, "돌아가기", "help", true)
 	} else {
-		btn(16, 80, 92, "자동", "auto", mode == 0)
-		for i, n := range names {
-			if targets[i].handle != 0 {
-				n += "  ✓"
+		if profile.solo() {
+			btn(16, 80, 190, "Codex 창 지정", "bind0", bind == 0)
+			btn(214, 80, 190, "Codex 복귀", "codex", targets[0].handle != 0)
+			btn(16, 120, 124, "새 대화", "new", false)
+			btn(146, 120, 124, "프로젝트", "project", false)
+			btn(276, 120, 128, "명령 메뉴", "command", false)
+		} else {
+			btn(16, 80, 92, "자동", "auto", mode == 0)
+			for i, n := range names {
+				if targets[i].handle != 0 {
+					n += "  ✓"
+				}
+				btn(114+i*148, 80, 142, n, strings.ToLower(names[i]), mode == i+1)
+				btn(16+i*197, 120, 191, []string{"Codex 창 지정", "Claude 터미널 지정"}[i], fmt.Sprint("bind", i), bind == i)
 			}
-			btn(114+i*148, 80, 142, n, strings.ToLower(names[i]), mode == i+1)
-			btn(16+i*197, 120, 191, []string{"Codex 창 지정", "Claude 터미널 지정"}[i], fmt.Sprint("bind", i), bind == i)
 		}
 		title := "Codex   /   최근 대화"
 		if active == 1 {
@@ -321,14 +386,15 @@ func paint(h uintptr) {
 		for i, a := range []string{"attention", "model", "review", "find"} {
 			btn(16+i*99, 230, 91, shortcut(a, active == 1).title, a, false)
 		}
-		text(16, 272, 380, "작업 알림   /   최근 이벤트 순서", mute, 1)
+		paintLamp(dc, 0)
+		paintLamp(dc, 1)
 		if len(recent) == 0 {
 			text(16, 311, 380, "설정에서 작업 알림을 연결하세요.", paper, 1)
 			text(16, 339, 380, "대화 번호와 별도로 최대 6개를 표시합니다.", mute, 0)
 		}
 		for i, v := range recent {
 			x, y := 16+i%2*199, 302+i/2*29
-			color := map[string]int{"진행": 0x53cfff, "입력 대기": 0xffbb46, "응답 종료": 0x65ec96, "오류": 0xff7366, "중단": 0xff9177}[v.State]
+			color := lightFor(v.State).color
 			fill(dc, box(x, y+6, 4, 12), color)
 			text(x+9, y, 187, fmt.Sprintf("%s %s  %s  %s", v.Agent, v.ID[:4], v.State, time.UnixMilli(v.At).Format("15:04")), color, 0)
 		}
@@ -345,6 +411,9 @@ func paint(h uintptr) {
 		btn(346, 458, 58, "비우기", "clear", false)
 	}
 	foot := "AI CONSOLE   ·   설정 JSON을 여기에 놓으세요."
+	if profile.solo() {
+		foot = "CODEX ONLY   ·   설정 JSON을 여기에 놓으세요."
+	}
 	if checking {
 		foot = "입력 테스트 중 · 설정에서 해제"
 	}
@@ -355,7 +424,17 @@ func paint(h uintptr) {
 }
 func proc(h, m, w, l uintptr) uintptr {
 	switch m {
+	case 0x10:
+		cancelLights()
+		if rgbDone != nil {
+			closing = true
+			note("RGB 조명 복구 후 종료합니다.")
+			return 0
+		}
+		ui("DestroyWindow", h)
+		return 0
 	case 2:
+		cancelLights()
 		register(false)
 		ui("PostQuitMessage", 0)
 		return 0
@@ -380,7 +459,13 @@ func proc(h, m, w, l uintptr) uintptr {
 		receive(w, l)
 		return 0
 	case 0x113:
-		if w == 1 {
+		if w == 3 {
+			driveLights()
+			if !help && !ledPage && ui("IsIconic", h) == 0 && (lights[0].State != "" || lights[1].State != "") {
+				b := box(0, 270, 420, 30)
+				ui("InvalidateRect", h, uintptr(unsafe.Pointer(&b)), 0)
+			}
+		} else if w == 1 {
 			tick()
 		} else {
 			auto()
@@ -396,13 +481,17 @@ func proc(h, m, w, l uintptr) uintptr {
 		files := paths(w)
 		call(shell, "DragFinish", w)
 		if len(files) == 1 && strings.HasPrefix(strings.ToLower(filepath.Base(files[0])), "nova-console") && strings.EqualFold(filepath.Ext(files[0]), ".json") {
-			if !alert("사이트의 미니앱 키 설정을 불러올까요?", true) {
+			if !alert("사이트의 미니앱 키 설정을 불러올까요? 이전 AI CONSOLE 설정을 열면 두 도구 전환 모드로 바뀝니다.", true) {
 				return 0
 			}
 			if e := loadProfile(files[0], true); e != nil {
 				alert(e.Error(), false)
 			} else {
-				note("키 설정을 저장했습니다.")
+				if profile.solo() {
+					note("Codex 전용 설정을 저장했습니다.")
+				} else {
+					note("AI Console · 두 도구 전환 설정을 저장했습니다.")
+				}
 				register(!paused)
 			}
 		} else {
@@ -452,14 +541,16 @@ func main() {
 		alert("창 생성 실패", false)
 		return
 	}
-	profile, _ = parseProfile(defaults)
-	if e := loadProfile(filepath.Join(appDir(), "console.json"), false); e != nil && !os.IsNotExist(e) {
+	p, _ := parseProfile(soloDefaults)
+	setProfile(p)
+	if e := loadProfile(filepath.Join(appDir(), "console-v2.json"), false); e != nil && !os.IsNotExist(e) {
 		note("키 설정 오류 · 기본값 사용")
 	}
 	register(true)
 	call(shell, "DragAcceptFiles", window, 1)
 	ui("SetTimer", window, 1, 25, 0)
 	ui("SetTimer", window, 2, 500, 0)
+	ui("SetTimer", window, 3, 100, 0)
 	ui("ShowWindow", window, 1)
 	ui("UpdateWindow", window)
 	if smoke {
@@ -474,6 +565,26 @@ func main() {
 		ui("SendMessageW", window, signalMsg, 1, 5)
 		if len(recent) != 1 || recent[0].State != "입력 대기" {
 			os.Exit(6)
+		}
+		ui("SendMessageW", window, signalMsg, 8, 6)
+		action("auto")
+		action("claude")
+		if mode != 1 || bind != -1 || active != 0 || len(recent) != 1 || lights[1].State != "" {
+			os.Exit(9)
+		}
+		dual, _ := parseProfile(defaults)
+		setProfile(dual)
+		ui("SendMessageW", window, signalMsg, 1, 5)
+		ui("SendMessageW", window, signalMsg, 8, 6)
+		if lights[0].State != "입력 대기" || lights[1].State != "응답 종료" || whiteOn || rgbOn {
+			os.Exit(7)
+		}
+		ui("UpdateWindow", window)
+		action("led")
+		ui("UpdateWindow", window)
+		_ = hidPaths() // Headless Windows runners can legitimately have no HID devices.
+		if !ledPage || len(buttons) < 9 || cfgDLL == nil || hidDLL == nil {
+			os.Exit(8)
 		}
 		ui("DestroyWindow", window)
 		return

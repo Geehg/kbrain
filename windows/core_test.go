@@ -8,6 +8,35 @@ import (
 	"testing"
 )
 
+func TestCodexOnly(t *testing.T) {
+	p, e := parseProfile(soloDefaults)
+	if e != nil || !p.solo() || p.allows("Claude") || !p.allows("Codex") || p.rgbAgent() != "Codex" {
+		t.Fatal(e, p)
+	}
+	if strings.Join(p.Actions[:4], ",") != "codex,attention,new,home" || strings.Join(p.Actions[24:], ",") != "prev,next" {
+		t.Fatal(p.Actions)
+	}
+	for _, v := range []string{"claude", "auto", "slot9", "home", "submit"} {
+		if _, e := parseProfile(bytes.Replace(soloDefaults, []byte("attention"), []byte(v), 1)); e == nil {
+			t.Fatal(v)
+		}
+	}
+	for _, a := range p.Actions {
+		switch a {
+		case "codex", "home", "toggle", "capture", "bundle", "undo":
+			continue
+		}
+		keys := shortcut(a, false).keys
+		if len(keys) == 0 {
+			t.Fatal(a)
+		}
+		for _, vk := range keys {
+			if vk == 13 {
+				t.Fatal("unexpected send")
+			}
+		}
+	}
+}
 func TestBindings(t *testing.T) {
 	p, e := parseProfile(defaults)
 	if e != nil {

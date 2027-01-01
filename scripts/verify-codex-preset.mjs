@@ -6,7 +6,7 @@ async function moduleUrl(name) {
   if (cache.has(name)) return cache.get(name);
   let code = ts.transpileModule(await readFile(new URL(`../app/${name}.ts`, import.meta.url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
   for (const [, spec] of [...code.matchAll(/from ['"]([^'"]+)['"]/g)]) {
-    const url = spec==='../windows/default.json'
+    const url = ['../windows/solo.json','../windows/default.json'].includes(spec)
       ? 'data:text/javascript;base64,'+Buffer.from('export default '+await readFile(new URL(spec,import.meta.url),'utf8')).toString('base64')
       : await moduleUrl(spec.slice(2));
     code = code.replace(`from '${spec}'`, `from '${url}'`).replace(`from "${spec}"`, `from "${url}"`);
@@ -22,6 +22,15 @@ const { ViaWebHidClient } = await import(await moduleUrl('via-webhid'));
 const keys = createCodexKeys();
 const {consoleKeys,defaultBindings,actions,normalizeBindings,consoleSignal} = await import(await moduleUrl('console-profile'));
 const consoleMap = consoleKeys(defaultBindings);
+const {soloBindings,consoleProfile} = await import(await moduleUrl('console-profile'));
+const single=consoleKeys(soloBindings,true);
+assert.deepEqual(consoleProfile(soloBindings,true), {version:2,target:'codex',actions:soloBindings});
+assert.deepEqual(normalizeBindings(['auto','claude'],true),soloBindings);
+assert.deepEqual(normalizeBindings(['project','effort']),defaultBindings);
+assert.deepEqual(soloBindings.slice(0,4),['codex','attention','new','home']);
+assert.deepEqual(soloBindings.slice(-2),['prev','next']);
+assert.deepEqual(single.map(k=>k.action),consoleMap.map(k=>k.action));
+assert.ok(!soloBindings.some(k=>['auto','claude'].includes(k)));
 assert.equal(defaultBindings.length,26);
 assert.deepEqual(normalizeBindings(['__proto__','constructor','bad','undo']),defaultBindings);
 const signals = new Set();
@@ -42,6 +51,7 @@ for (const plate of ['A','B','C','D']) for (const mirror of [false,true]) for (c
   assert.deepEqual(slots.filter(s=>s.protected).map(s=>s.matrix),['0,0','1,0','2,0','3,0']);
   assert.equal(slots.length,new Set(slots.map(s=>s.index)).size);
   assert.deepEqual(slots.slice(-3).map(s=>[s.matrix,defaultBindings[s.index]]),[['4,11','codex'],['4,10','claude'],['4,9','auto']]);
+  assert.deepEqual(slots.slice(-3).map(s=>[s.matrix,soloBindings[s.index]]),[['4,11','codex'],['4,10','attention'],['4,9','new']]);
   if(rotation===90) assert.deepEqual(layout.cells.slice(0,4).map(s=>[s.col,s.row]),[[7,1],[7,2],[7,3],[7,4]]);
   assert.equal(slots.filter(s=>!s.protected).length,plate==='D'?23:20);
   assert.equal(layout.cells.length, plate === 'D' ? 24 : 21);
