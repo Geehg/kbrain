@@ -40,6 +40,7 @@ const parts: Record<ModelPart, { title: string; copy: string }> = {
 export default function KineScene(props: Props) {
   const { viewerRef, expanded: fullscreenExpanded, mode: fullscreenMode, enter: enterFullscreen, exit: exitFullscreen } = useProductFullscreen();
   const mountRef = useRef<HTMLDivElement>(null);
+  const featureRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<SceneApi | null>(null);
   const propsRef = useRef(props);
   const [ready, setReady] = useState(false);
@@ -83,8 +84,11 @@ export default function KineScene(props: Props) {
     if (!mount) return;
     let cancelled = false; let cleanup: (() => void) | undefined;
     async function initialize() {
-      const [THREE, { OrbitControls }, { RoomEnvironment }, { createKineModel, disposeModel }] = await Promise.all([
+      const [THREE, { OrbitControls }, { RoomEnvironment }, { createKineModel, disposeModel }, { EffectComposer }, { RenderPass }, { BokehPass }, { OutputPass }, { RectAreaLightUniformsLib }] = await Promise.all([
         import('three'), import('three/addons/controls/OrbitControls.js'), import('three/addons/environments/RoomEnvironment.js'), import('./kine-model'),
+        import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),
+        import('three/addons/postprocessing/BokehPass.js'), import('three/addons/postprocessing/OutputPass.js'),
+        import('three/addons/lights/RectAreaLightUniformsLib.js'),
       ]);
       if (cancelled || !mount) return;
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -100,6 +104,15 @@ export default function KineScene(props: Props) {
       room.dispose(); pmrem.dispose();
       const camera = new THREE.PerspectiveCamera(34, 1, 1, 1800);
       camera.position.set(115, 220, 165);
+      // Keep optical blur in scene space, not a CSS blur over the product and
+      // captions. MSAA preserves fine metal edges through post-processing.
+      const hdr = renderer.extensions.has('EXT_color_buffer_float');
+      const renderTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 });
+      const composer = new EffectComposer(renderer, renderTarget);
+      const renderPass = new RenderPass(scene, camera);
+      const bokeh = new BokehPass(scene, camera, { focus: 300, aperture: .0001, maxblur: .014 });
+      const outputPass = new OutputPass();
+      composer.addPass(renderPass); composer.addPass(bokeh); composer.addPass(outputPass);
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.target.set(0, 10, 0); controls.enableDamping = true; controls.dampingFactor = .1;
       controls.minDistance = 55; controls.maxDistance = 650; controls.enablePan = false;
@@ -111,6 +124,11 @@ export default function KineScene(props: Props) {
       keyLight.shadow.radius = 14; keyLight.shadow.blurSamples = 16;
       const fill = new THREE.DirectionalLight('#c5d6ed', 1.2); fill.position.set(80, -100, -90); scene.add(fill);
       const rim = new THREE.DirectionalLight('#8fbbff', .5); rim.position.set(60, 90, -120); scene.add(rim);
+      RectAreaLightUniformsLib.init();
+      const softbox = new THREE.RectAreaLight('#fff0df', 5, 170, 100);
+      softbox.position.set(-100, 140, 110); softbox.lookAt(0, 20, 0); scene.add(softbox);
+      const strip = new THREE.RectAreaLight('#d6e7ff', 7, 24, 170);
+      strip.position.set(115, 65, -85); strip.lookAt(0, 20, 0); scene.add(strip);
       const rig = new THREE.Group(); scene.add(rig);
       const shadowMaterial = new THREE.ShadowMaterial({ color: '#1c242a', opacity: .3 });
       const cinemaFloor = new THREE.MeshStandardMaterial({ color: '#18212f', metalness: .08, roughness: .92 });
@@ -130,17 +148,23 @@ export default function KineScene(props: Props) {
         const cinema = currentStage.cinematic;
         scene.background = cinema ? new THREE.Color('#101823') : null;
         scene.fog = cinema ? new THREE.FogExp2('#101823', .0018) : null;
-        scene.environmentIntensity = (cinema ? .9 : 1) * gain;
-        hemi.intensity = (cinema ? .5 : 1.1) * gain;
-        keyLight.color.set(cinema ? '#ffe2bc' : '#ffffff'); keyLight.intensity = (cinema ? 5.2 : 2.1) * gain;
-        fill.color.set(cinema ? '#83b6ff' : '#c5d6ed'); fill.intensity = (cinema ? 2.2 : 1.2) * gain;
-        rim.intensity = (cinema ? 4.8 : .5) * gain;
-        renderer.toneMappingExposure = cinema ? 1.08 : .95;
+        scene.environmentIntensity = (cinema ? .55 : 1) * gain;
+        hemi.intensity = (cinema ? .38 : 1.1) * gain;
+        keyLight.color.set(cinema ? '#fff0df' : '#ffffff'); keyLight.intensity = (cinema ? 3.2 : 2.1) * gain;
+        fill.color.set(cinema ? '#b4cef0' : '#c5d6ed'); fill.intensity = (cinema ? 1.9 : 1.2) * gain;
+        rim.color.set('#c2dcff'); rim.intensity = (cinema ? 3.4 : .5) * gain;
+        softbox.intensity = cinema ? 4 * gain : 0;
+        strip.intensity = cinema ? 7 * gain : 0;
+        renderer.toneMappingExposure = cinema ? .94 : .95;
         floor.material = cinema ? cinemaFloor : shadowMaterial;
         keyLight.castShadow = currentStage.shadows;
         applyPose();
       };
       let model = createKineModel(propsRef.current.plate, propsRef.current.mirrored, propsRef.current.keys, 'silver');
+      // The bloom planes contribute to the color pass only, never to lens depth.
+      scene.onBeforeRender = () => {
+        for (const halo of model.ledHalos) halo.visible = !scene.overrideMaterial;
+      };
       rig.add(model.root); applyLighting();
       const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2();
       const targetPosition = camera.position.clone(); const targetFocus = controls.target.clone();
@@ -295,6 +319,11 @@ export default function KineScene(props: Props) {
           tourElapsed += dt;
           const shot = sampleKineTour(Math.max(0, tourElapsed - 2), camera.aspect);
           if (shot.index !== shotIndex) { shotIndex = shot.index; setTourShot(shotIndex); }
+          if (featureRef.current) {
+            featureRef.current.style.setProperty('--feature-opacity', String(shot.copyOpacity));
+            featureRef.current.style.setProperty('--chapter-progress', String(shot.chapterProgress));
+          }
+          bokeh.materialBokeh.uniforms.aperture.value = shot.aperture;
           model.root.updateWorldMatrix(true, false);
           tourFocus.set(...shot.focus).applyMatrix4(model.root.matrixWorld);
           tourSpherical.set(shot.distance, shot.polar, shot.azimuth);
@@ -338,14 +367,31 @@ export default function KineScene(props: Props) {
         }
         if (Math.abs(model.rollerGroup.rotation.x - rollerTarget) > .002) { model.rollerGroup.rotation.x = THREE.MathUtils.lerp(model.rollerGroup.rotation.x, rollerTarget, .16); animating = true; }
         const changed = controls.update(dt);
-        if (dirty || animating || changed) renderer.render(scene, camera);
+        if (dirty || animating || changed) {
+          if (tourActive && hdr) {
+            // Orbit target is the featured surface, in world coordinates. Focus
+            // tracks that surface through rotation, floating pose and zoom.
+            bokeh.materialBokeh.uniforms.focus.value = camera.position.distanceTo(controls.target);
+            composer.render(dt);
+          } else renderer.render(scene, camera);
+        }
         dirty = false; ticking = false; if (animating || changed || now < pressUntil) frame = requestAnimationFrame(tick);
       }
       const resize = () => {
         const w = Math.max(mount.clientWidth, 1), h = Math.max(mount.clientHeight, 1);
-        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); wake();
+        camera.aspect = w / h; camera.updateProjectionMatrix();
+        // CSS owns layout. A change in backing resolution must never resize the grid.
+        renderer.setSize(w, h, false);
+        const density = Math.min(renderer.getPixelRatio(), Math.sqrt(2600000 / (w * h)));
+        composer.setSize(Math.round(w * density / renderer.getPixelRatio()), Math.round(h * density / renderer.getPixelRatio()));
+        wake();
       };
-      const observer = new ResizeObserver(resize); observer.observe(mount);
+      let resizeFrame = 0;
+      const observer = new ResizeObserver(() => {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(resize);
+      });
+      observer.observe(mount);
       let inViewport = true;
       const visibility = new IntersectionObserver(entries => { inViewport = entries[0].isIntersecting; visible = inViewport && !document.hidden; lastTime = performance.now(); if (visible) wake(); }); visibility.observe(mount);
       const pageVisibility = () => { visible = inViewport && !document.hidden; lastTime = performance.now(); if (visible) wake(); };
@@ -386,12 +432,14 @@ export default function KineScene(props: Props) {
       }
       cleanup = () => {
         if (frame) cancelAnimationFrame(frame);
+        cancelAnimationFrame(resizeFrame);
         observer.disconnect(); visibility.disconnect(); controls.dispose();
         document.removeEventListener('visibilitychange', pageVisibility); reduced.removeEventListener('change', motionChanged);
         renderer.domElement.removeEventListener('pointerdown', down); renderer.domElement.removeEventListener('pointermove', move); renderer.domElement.removeEventListener('pointerup', up);
         renderer.domElement.removeEventListener('pointercancel', cancel); renderer.domElement.removeEventListener('keydown', keyboard); renderer.domElement.removeEventListener('webglcontextlost', contextLost);
         disposeModel(model.root); floor.geometry.dispose(); shadowMaterial.dispose(); cinemaFloor.dispose();
         keyLight.shadow.map?.dispose(); keyLight.shadow.mapPass?.dispose();
+        renderPass.dispose(); bokeh.dispose(); outputPass.dispose(); composer.dispose();
         environment.dispose(); renderer.dispose(); renderer.domElement.remove(); apiRef.current = null;
       };
     }
@@ -420,13 +468,22 @@ export default function KineScene(props: Props) {
 
   return <section ref={viewerRef} className={`kine-viewer ${stage.cinematic ? 'kine-cinematic' : ''} ${fullscreenExpanded ? 'kine-fullscreen' : ''}`} role={fullscreenExpanded ? 'dialog' : undefined} aria-modal={fullscreenExpanded || undefined} aria-label={fullscreenExpanded ? 'NOVA KINE 전체화면 시연' : 'NOVA KINE 3D 편집기'}>
     <div className="kine-viewbar"><div className="kine-view-presets" aria-label="3D 시점">{views.map(([id, label]) => <button key={id} aria-pressed={view === id} disabled={!ready || !!error} onClick={() => selectView(id)}>{label}</button>)}</div><button className="kine-reset" disabled={!ready || !!error} onClick={() => selectView('perspective')} title="처음 시점으로">↺ <span>시점 초기화</span></button></div>
-    <div className="kine-canvas-wrap">
-      <div className="kine-stage-heading"><b>NOVA KINE</b><span>{stage.cinematic ? 'CINEMATIC LIGHTING' : '360° PRODUCT VIEW'}</span><span className={`kine-cable-status ${props.connected ? 'connected' : ''}`} role="status">{props.connected ? 'USB 모드 · 연결 확인됨' : 'USB-C 연결 확인 전'}</span></div>
+    <div className={`kine-canvas-wrap ${touring ? 'kine-tour-active' : ''}`}>
+      <div className="kine-stage-heading"><b>NOVA KINE</b><span>{touring ? 'A STUDY IN CONTROL' : stage.cinematic ? 'CINEMATIC LIGHTING' : '360° PRODUCT VIEW'}</span>{!touring && <span className={`kine-cable-status ${props.connected ? 'connected' : ''}`} role="status">{props.connected ? 'USB 모드 · 연결 확인됨' : 'USB-C 연결 확인 전'}</span>}</div>
       <div ref={mountRef} className="kine-canvas" />
+      {touring && !error && <div ref={featureRef} className="kine-feature" lang="en">
+        <div className="kine-feature-copy">
+          <h3>{TOUR_SHOTS[tourShot].heading}</h3>
+          <p>{TOUR_SHOTS[tourShot].detail}</p>
+          <span className="kine-feature-spec">{TOUR_SHOTS[tourShot].spec}</span>
+        </div>
+        <div className="kine-feature-track" aria-hidden="true"><i /></div>
+        <small>Simulated LED colors</small>
+      </div>}
       {!ready && !error && <div className="kine-loading" role="status">3D 모델을 준비하고 있습니다…</div>}
       {error && <div className="kine-error" role="alert"><p>{error}</p><button onClick={() => window.location.reload()}>새로고침</button></div>}
       <div className="kine-zoom"><button aria-label="3D 확대" disabled={!ready || !!error} onClick={() => apiRef.current?.zoom(.87)}>＋</button><button aria-label="3D 축소" disabled={!ready || !!error} onClick={() => apiRef.current?.zoom(1.15)}>−</button></div>
-      <div className="kine-stage-caption"><span>드래그 회전 · 휠/핀치 확대 · 키 클릭 선택</span><b>{props.plate} / {props.rotation}°</b></div>
+      {!touring && <div className="kine-stage-caption"><span>드래그 회전 · 휠/핀치 확대 · 키 클릭 선택</span><b>{props.plate} / {props.rotation}°</b></div>}
       {part && <aside className="kine-part-info" aria-live="polite"><button className="kine-info-close" aria-label="부품 안내 닫기" onClick={() => setPart(null)}>×</button><strong>{parts[part].title}</strong><p>{parts[part].copy}</p>{part === 'usb' && <p>{props.connected ? '설정 사이트가 장치 응답을 확인해 케이블을 표시합니다. 연결을 해제하면 사라집니다.' : '케이블을 꽂은 뒤 사이트의 「장치 연결」을 완료하면 모형에도 표시됩니다. LED 예시 선택과는 별개입니다.'}</p>}{part === 'power' && <button className="kine-power" aria-pressed={powerOn} onClick={() => setPowerOn(value => !value)}>모형 스위치 {powerOn ? 'ON' : 'OFF'}</button>}</aside>}
     </div>
     <div className="kine-tour-bar">
