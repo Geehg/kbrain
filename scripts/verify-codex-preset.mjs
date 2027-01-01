@@ -20,6 +20,16 @@ const { transformLkKineLayout, physicalSlots, protectedKineAssignments, legacyBu
 const { applyDevicePreset } = await import(await moduleUrl('apply-device-preset'));
 const { ViaWebHidClient, qmkKeycodeMatchesDomEvent } = await import(await moduleUrl('via-webhid'));
 const keys = createCodexKeys();
+const {guideEntries} = await import(await moduleUrl('gpt-key-help'));
+const hw={plate:'A',rotation:90,mirrored:false};
+const mixedGuide=guideEntries('hybrid',hw);
+assert.deepEqual(mixedGuide.filter(x=>['메인 키','휠 옆 버튼'].includes(x.group)).map(x=>x.label),
+  ['NEW','COMMAND','ATTENTION','DICTATE','COPY','PASTE','FIND','PROJECT','SIDE CHAT']);
+assert.equal(mixedGuide.find(x=>x.label==='ENTER').position,'4행 3열');
+assert.match(guideEntries('solo',hw).find(x=>x.label==='PANEL').title,/터미널/);
+assert.match(guideEntries('codex',{...hw,plate:'D'}).find(x=>x.label==='PANEL').title,/하단 패널/);
+const remapped=guideEntries('codex',hw,{id:'codex',keys:[{...keys[0],settings:{shortcut:'Ctrl+V'}}]});
+assert.match(remapped[0].title,/붙여넣기/);
 const {consoleKeys,defaultBindings,actions,normalizeBindings,consoleSignal} = await import(await moduleUrl('console-profile'));
 const consoleMap = consoleKeys(defaultBindings);
 const {soloBindings,consoleProfile} = await import(await moduleUrl('console-profile'));
@@ -46,6 +56,11 @@ assert.equal(keys.length, 24);
 assert.equal(normalizeWheelMode('__proto__'), 'keep');
 for (const plate of ['A','B','C','D']) for (const mirror of [false,true]) for (const rotation of [0,90,180,270]) {
   const layout = transformLkKineLayout(plate, mirror, rotation);
+  for(const mode of ['codex','hybrid','solo']){
+    const entries=guideEntries(mode,{plate,mirrored:mirror,rotation});
+    assert.equal(entries.length,layout.cells.length+1);
+    assert.ok(entries.every(x=>x.signal && x.example && !x.title.includes('직접 설정한') && !x.position.includes('0행') && !x.position.includes('0열')));
+  }
   assert.equal(layout.cells[3].matrix, '3,0');
   const slots=physicalSlots(layout.cells);
   assert.deepEqual(slots.filter(s=>s.protected).map(s=>s.matrix),['0,0','1,0','2,0','3,0']);

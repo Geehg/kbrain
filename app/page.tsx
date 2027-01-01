@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import KineScene from './kine-scene';
+import { KeyGuideDialog } from './gpt-key-guide';
 import ContextBasket from './context-basket';
 import { useKeySound } from './use-key-sound';
 import ActionEditor from './action-editor';
@@ -214,6 +215,7 @@ export default function Home() {
   const [draft, setDraft] = useState<KeyConfig>(() => createDefaultConfig().layers[0].keys[0]);
   const [toast, setToast] = useState('');
   const [showProfiles, setShowProfiles] = useState(false);
+  const [guideIndex,setGuideIndex] = useState<number|null>(null);
   const [showDevice, setShowDevice] = useState(false);
   const [deviceState, setDeviceState] = useState<'idle'|'requesting'|'connected'|'unsupported'|'error'>('idle');
   const [deviceInfo, setDeviceInfo] = useState<{name:string;vid:string;pid:string;protocol:string}|null>(null);
@@ -275,6 +277,7 @@ export default function Home() {
   const selectedIndex = activeLayer.keys.findIndex(item => item.id === selectedKeyId);
   const only = activeLayer.id==='solo';
   const consoleMode = only || activeLayer.id==='console';
+  const guideMode = only?'solo':hybrid?'hybrid':activeLayer.id==='codex'?'codex':null;
   const bindings = activeLayer.bindings ?? defaultBindings;
   const protectedSelected = selectedIndex===3 || selectedIndex>=24;
   const padKey = hybrid && PAD_SLOTS[hardware.plate].includes(selectedIndex) ? activeLayer.keys[selectedIndex] : undefined;
@@ -319,7 +322,7 @@ export default function Home() {
   }, [keyTestEnabled, deviceState, applyState.status]);
 
   useEffect(() => {
-    if (!keyTestEnabled) return;
+    if (!keyTestEnabled || guideIndex!==null) return;
     const addressForEvent = (event: KeyboardEvent) => {
       const presetMatch = actionAssignments.find(({key,index}) => {
         const code=deviceKeycode(key,index);
@@ -345,7 +348,7 @@ export default function Home() {
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); };
-  }, [keyTestEnabled, actionAssignments, hybrid, activeLayer.padMode]);
+  }, [keyTestEnabled, actionAssignments, hybrid, guideIndex, activeLayer.padMode]);
 
   const flash = (message: string) => { setToast(message); window.setTimeout(() => setToast(''), 2200); };
   const switchLayer = (id: string) => {
@@ -534,13 +537,15 @@ export default function Home() {
 
   return (
     <main className="app-shell">
-      <ContextBasket testing={keyTestEnabled}/>
+      <ContextBasket testing={keyTestEnabled||guideIndex!==null}/>
+      {guideIndex!==null && <KeyGuideDialog layers={config.layers} hardware={hardware} mode={guideMode??'hybrid'} selected={guideIndex} onClose={()=>setGuideIndex(null)}/>}
       {toast && <div className="toast" role="status">✓ {toast}</div>}
       <input ref={importRef} type="file" accept="application/json" hidden onChange={importConfig} />
       <header className="topbar">
         <ProductBrand />
         <nav className="top-actions" aria-label="프로젝트 작업">
             <ProductLink />
+            <button type="button" className="gkg-link" aria-haspopup="dialog" onClick={()=>setGuideIndex(guideMode?selectedIndex:0)}>GPT 키 활용 가이드</button>
             <a className="guide-link" href="/guide">사용 가이드</a>
           <button className={`connection-button ${deviceState==='connected'?'connected':''}`} onClick={() => setShowDevice(true)}><i /> {deviceInfo ? deviceInfo.name : '장치 연결'}</button>
           <button className="ghost-button" onClick={() => importRef.current?.click()}>불러오기</button>
@@ -643,13 +648,14 @@ export default function Home() {
             <KineScene plate={hardware.plate} mirrored={hardware.mirrored} rotation={hardware.rotation} keys={modelKeys} selectedId={selectedKeyId} pressed={pressedKeys} tested={testedKeys} connected={deviceState==='connected' && hardware.connectionMode==='usb'} onSelect={id => { const item=activeLayer.keys.find(key=>key.id===id); if(item) clickKey(item); }} />
             <div className={`test-readout ${keyTestEnabled?'active':''} ${applyState.status}`}><span><i/>{keyTestEnabled ? pressedKeys.size ? `입력 감지 · ${[...pressedKeys].map(value=>`M[${value}]`).join(' ')}` : testSource==='keyboard' ? '브라우저 키 입력 대기 · VIA Matrix 보안 모드' : '실제 키를 눌러 매트릭스를 확인하세요' : '키 테스트 꺼짐'}</span><b>{applyState.message || (deviceState==='connected' ? `VIA ${deviceInfo?.protocol}` : 'USB-C 연결 필요')}</b></div>
           </div></div>
-          {!consoleMode && <ActionRunner key={`${activeLayer.id}-${hardware.plate}-${hardware.mirrored}`} ref={actionRunnerRef} assignments={actionAssignments} testing={keyTestEnabled||applyState.status==='applying'} profile={`${config.profile} / ${activeLayer.name}`}/>}
+          {!consoleMode && <ActionRunner key={`${activeLayer.id}-${hardware.plate}-${hardware.mirrored}`} ref={actionRunnerRef} assignments={actionAssignments} testing={guideIndex!==null||keyTestEnabled||applyState.status==='applying'} profile={`${config.profile} / ${activeLayer.name}`}/>}
           <footer className="status-strip"><span><i className={deviceState==='connected'?'live':''} /> {deviceState==='connected'?'LK-KINE VIA 연결됨':'오프라인 설계 모드'}</span><span>{physicalLayout.cells.length} KEYS · BT SAFE ×3 · E0</span><span>Matrix 5×12 · Plate {hardware.plate} · {hardware.rotation}°</span><button onClick={checkSync}>{deviceInfo?'키 테스트':'장치 연결'} ↗</button></footer>
         </section>
 
         <aside id="key-inspector" className="inspector">
           <p className="eyebrow">SELECTED KEY</p>
           <div className="selected-summary"><span>{draft.glyph}</span><div><strong>{draft.label}</strong><small>{protectedSelected?'WIRELESS SAFE · 변경 잠금':selectedIndex<3?'휠 옆 버튼 0'+(selectedIndex+1):`Key ${String(selectedIndex+1).padStart(2,'0')} · Layer ${layerNumber}`}</small></div></div>
+          {guideMode && !protectedSelected && <button type="button" className="gkg-link" aria-haspopup="dialog" onClick={()=>setGuideIndex(selectedIndex)}>이 키 활용법 보기 ↗</button>}
           {padKey ? <div className="codex-key-note"><b>{padKey.action} · 직접 입력</b><p>{padKey.prompt}</p><small>이 11키는 숫자 입력용입니다. GPT 전체로 바꾸면 원래 단축키를 사용할 수 있습니다.</small></div> : protectedSelected ? <div className="protected-key-note"><b>무선 연결 보호 키</b><p>{(draft.action==='LT(2,KC_HOME)'||selectedIndex===3)?'짧게 누르면 Home, 길게 누르면 제조사 Layer 2가 열립니다. 이 키를 보존해야 기존 Home + 1/2/3 페어링 조합을 계속 사용할 수 있습니다.':`${draft.label}는 LK-KINE 펌웨어의 ${draft.action} 키코드를 직접 실행합니다. 짧게 눌러 채널을 전환하고 3-5초 길게 눌러 해당 슬롯을 페어링하세요.`}</p><span>모든 프리셋의 독립 4키에 적용됩니다. BT 전환은 단독으로 사용하세요. HOME/FN과 BT1을 함께 길게 누르면 공장 초기화될 수 있습니다.</span></div> : consoleMode ? <><ConsoleBinding only={only} index={selectedIndex} bindings={bindings} onSet={updateConsole}/><p className="console-tip">변경 사항은 이 브라우저에 자동 저장됩니다. 미니앱 설정 파일을 다시 받아 실행 중인 창에 놓으세요. 키 동작만 바꿀 때는 USB로 다시 기록할 필요가 없습니다.</p></> : <>
             {(activeLayer.id === 'codex'||hybrid) && <div className="codex-key-note"><b>Windows · 활성 창에 키 입력</b><p>{draft.kind === 'keyboard' ? `${draft.settings?.shortcut ?? draft.action} — ${draft.prompt}` : '기본 단축키가 아닌 사용자 지정 액션입니다. 실행 모드의 연결 조건을 확인하세요.'}</p><small>직접 키 입력에는 사이트의 실행 전 확인·HUD 옵션이 개입하지 않습니다. 다른 앱에 포커스가 있으면 그 앱이 입력을 받습니다.</small></div>}
             <div className="field-pair"><div><label htmlFor="label">키 라벨</label><input id="label" value={draft.label} onChange={e => setDraft({...draft,label:e.target.value.toUpperCase().slice(0,10)})} /></div><div><label htmlFor="glyph">아이콘</label><input id="glyph" value={draft.glyph} onChange={e => setDraft({...draft,glyph:e.target.value.slice(0,3)})} /></div></div>

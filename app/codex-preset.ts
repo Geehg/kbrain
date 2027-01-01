@@ -20,7 +20,7 @@ export const CODEX_BINDINGS = [
   ['SIDEBAR', 'Ctrl+B', '작업 목록 사이드바 열기 / 닫기'],
   ['TERMINAL', 'Ctrl+Backtick', '터미널 패널 열기 / 닫기 · 명령을 실행하지 않음'],
   ['FILES', 'Ctrl+P', '프로젝트 파일 검색'],
-  ['DICTATE', 'Ctrl+Shift+D', '음성 받아쓰기 시작 · 지원 버전과 마이크 권한 필요'],
+  ['DICTATE', 'Ctrl+Shift+D', '받아쓰기용 사용자 단축키 · 앱에서 배정과 마이크 권한을 확인하세요'],
   ['COPY', 'Ctrl+C', '선택한 내용 복사 · 터미널에서는 실행 중인 명령을 중단할 수 있음'],
   ['PASTE', 'Ctrl+V', '클립보드 붙여넣기 · 입력 위치를 먼저 확인'],
   ['FIND', 'Ctrl+F', '현재 작업 안에서 찾기'],

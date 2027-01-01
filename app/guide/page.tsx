@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HardwareMap, HeroDevice, PairingCoach, PlateExplorer } from './guide-experience';
 import { LK_KINE_PROFILE } from '../lk-kine-profile';
-import { CODEX_BINDINGS, CODEX_COMMANDS_URL } from '../codex-preset';
+import { CODEX_COMMANDS_URL } from '../codex-preset';
+import { KeyGuide } from '../gpt-key-guide';
 import { ProductBrand, ProductLink } from '../product-brand';
 import './guide.css';
 
@@ -19,7 +20,7 @@ const manualUrl = 'https://cdn.shopify.com/s/files/1/0815/1800/2452/files/Nova_K
 
 const contents = [
   ['device','장치 도면'], ['start','빠른 시작'], ['connect','연결 방법'], ['keys','조합키'],
-  ['actions','앱·웹·AI 실행'], ['context','컨텍스트 바구니'], ['miniapp','Windows 미니앱'], ['codex','GPT Codex 전용'], ['led-notifications','LED·작업 알림'], ['via','VIA 설정'], ['layout','플레이트 배열'], ['firmware','펌웨어'], ['package','구성품'],
+  ['actions','앱·웹·AI 실행'], ['context','컨텍스트 바구니'], ['miniapp','Windows 미니앱'], ['gpt-keys','GPT 키 활용 가이드'], ['codex','GPT 프리셋 적용'], ['led-notifications','LED·작업 알림'], ['via','VIA 설정'], ['layout','플레이트 배열'], ['firmware','펌웨어'], ['package','구성품'],
 ];
 
 function Combo({ keys, title, copy }: { keys:string[]; title:string; copy:string }) {
@@ -36,6 +37,7 @@ export default function GuidePage() {
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/">Configurator</a>
           <ProductLink />
+          <a href="#gpt-keys">GPT 키 활용 가이드</a>
           <a className="active" href="/guide">사용 가이드</a>
         </nav>
         <div className="language-switch" aria-label="언어"><button className="active">KO</button><button disabled title="추후 제공 예정">EN · SOON</button></div>
@@ -151,16 +153,24 @@ export default function GuidePage() {
               <p><a href={CODEX_COMMANDS_URL} target="_blank" rel="noreferrer">Codex 단축키</a> · <a href="https://developers.openai.com/codex/hooks" target="_blank" rel="noreferrer">Codex 알림</a> · <a href="https://code.claude.com/docs/en/keybindings" target="_blank" rel="noreferrer">Claude Code 단축키</a> · <a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noreferrer">Claude Code 알림</a></p>
             </div>
           </section>
+          <section id="gpt-keys" className="guide-section">
+            <div className="section-number">GPT</div>
+            <div className="section-copy">
+              <p className="guide-eyebrow">KEY REFERENCE · WINDOWS</p>
+              <h2>GPT 키 활용 가이드</h2>
+              <p>가로형 Plate A의 기본 키 배정입니다. 키를 선택해 용도와 예시를 살펴보세요. 변경한 키와 다른 배열은 설정 화면의 ‘GPT 키 활용 가이드’에서 볼 수 있습니다.</p>
+              <KeyGuide />
+            </div>
+          </section>
           <section id="codex" className="guide-section">
-            <div className="section-number">GPT</div><div className="section-copy"><p className="guide-eyebrow">CODEX DESKTOP · WINDOWS</p><h2>구체적인 Codex 작업 도구로 사용하기</h2>
+            <div className="section-number">GPT</div><div className="section-copy"><p className="guide-eyebrow">CODEX DESKTOP · WINDOWS</p><h2>GPT 프리셋 적용하기</h2>
               <p>「GPT CODEX」는 기존 AI AGENTS와 별도로 추가한 Windows 데스크톱용 프리셋입니다. 작업 전환과 편집 도구를 직접 키 입력으로 실행하며 기본 구성에는 별도 프로그램이나 API 키가 필요 없습니다. ChatGPT 웹이나 Codex CLI용 키맵은 아닙니다.</p>
               <h3>GPT 단축키와 숫자패드를 함께 쓰기</h3>
               <p><Link href="/?preset=gpt-num">GPT + NUM 열기 →</Link>　Plate A를 가로 90°로 두고 LEFT를 선택하면 오른쪽 무선 키 옆이 위부터 7·8·9, 4·5·6, 1·2·3입니다. 맨 아래 긴 키는 Enter, 오른쪽은 0입니다. 휠과 나머지 단축키는 그대로 쓸 수 있습니다. 회전은 화면 방향만 바꿉니다.</p>
               <p>숫자패드 방식은 Windows Num Lock을 켜고 미니앱의 흰색 LED 알림을 꺼 두세요. Num Lock이 자주 바뀌면 일반 숫자키를 선택하세요. Enter는 현재 앱에서 메시지를 보낼 수 있습니다. 메모장에서 먼저 테스트하세요.</p>
               <p>전체 GPT 배열은 ‘GPT 전체’에서 선택하세요. 두 프리셋은 따로 저장됩니다. 변경할 때마다 USB로 ‘프리셋을 기기에 적용’을 누른 뒤 Bluetooth로 사용할 수 있습니다.</p>
               <div className="step-list"><div><b>1</b><span><strong>GPT CODEX 선택 후 USB로 적용</strong><small>화면에서 키와 E0 휠을 확인하고 「프리셋을 기기에 적용」을 누르세요. 사이트의 프리셋 선택은 미리보기이며, 적용해야 기기 Layer 0가 교체됩니다.</small></span></div><div><b>2</b><span><strong>Windows Codex 창에서 확인</strong><small>NEW → COMMAND → 최근 작업 → REVIEW 순서로 확인하세요. 설치 버전의 설정 → Keyboard Shortcuts와 다르면 키의 Windows 단축키를 수정하고 다시 적용하세요.</small></span></div><div><b>3</b><span><strong>무선으로 사용</strong><small>BT1/2/3으로 Windows에 연결하면 저장된 단축키를 전달합니다. 사이트는 닫아도 됩니다. Fn과 BT 보호 키는 다른 프리셋과 동일하게 유지됩니다.</small></span></div></div>
-              <h3>각 키가 실제로 하는 일</h3><p>Plate A·B·C는 아래 첫 세 동작을 휠 옆에 배치하며, HOME/FN 다음 17개를 메인 키에 배치합니다. 독립 4키에는 BT1·BT2·BT3·HOME/FN이 고정됩니다. Plate D에는 마지막 3개가 추가됩니다. 가로·세로 회전은 표시 방향만 바꾸며 해당 키의 매트릭스 주소는 유지합니다.</p>
-              <div className="combo-grid">{CODEX_BINDINGS.map(([label, shortcut, description]) => <Combo key={label} keys={[shortcut]} title={label} copy={description}/>)}</div>
+              <h3>실물 키 위치 확인</h3><p>독립 4키에는 BT1·BT2·BT3·HOME/FN이 고정됩니다. Plate D에는 메인 키가 3개 더 있습니다. 실제 배정은 <a href="#gpt-keys">GPT 키 활용 가이드</a>에서 확인하세요.</p>
               <h3>휠 E0 · 양방향 설정</h3><p>기본은 이전 / 다음 작업·탭 전환입니다. 글자 크기 또는 PageUp/PageDown으로 바꿀 수 있습니다. 시계·반시계는 기기 기준이며 화면 회전으로 뒤집지 않습니다. VIA의 엔코더 읽기·쓰기 명령을 지원하는 펌웨어에서만 기록하고 다시 읽어 검증합니다. 지원 확인이 실패하면 키를 포함해 기록 전에 중단합니다. 이때 「기기 휠 설정 유지」로 바꾸고 키만 적용하세요.</p>
               <aside className="callout"><b>실제 입력과 자동화의 경계</b><p>RECENT 1–6은 최근 작업 순서이지 고정된 에이전트 여섯 개가 아닙니다. MODEL은 최근 모델 목록, REVIEW는 리뷰 화면, TERMINAL은 패널을 엽니다. 자동 승인·코드 실행·모델 변경·작업 완료 감지는 하지 않습니다. 휠 누름 입력은 별도 스위치가 확인되지 않아 할당하지 않았습니다. 연결 상태 LED와 AI 작업 알림 LED도 별개이며 작업 알림에는 Windows 미니앱이 필요합니다.</p></aside>
               <div className="warning"><b>활성 창과 입력 위치를 먼저 확인하세요</b><p>기기는 일반 키보드 입력을 보냅니다. 다른 앱을 선택하면 그 앱이 키를 받습니다. Ctrl+C는 터미널에서 명령 중단, Ctrl+V는 터미널 붙여넣기로 작동할 수 있습니다. 사이트의 「실행 전 확인」은 직접 키 입력을 막지 못합니다. 최근 작업의 순서는 사용하면서 바뀔 수 있고 음성 기능은 해당 앱 버전과 권한에 따라 달라집니다.</p></div>

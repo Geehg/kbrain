@@ -1,0 +1,50 @@
+.gkg-dialog { margin:auto; width:min(850px,95vw); max-width:95vw; max-height:88dvh; padding:0; background:#fbfbf7; color:#171b1a; border:none; border-radius:20px; box-shadow:0 24px 84px #1019124a; overscroll-behavior:contain; }
+.gkg-dialog::backdrop { background:#0b130f99; }
+body:has(.gkg-dialog[open]) { overflow:hidden; }
+.gkg-dialog header { background:#fbfbf7; position:sticky; z-index:1; top:0; display:flex; align-items:center; justify-content:space-between; padding:18px 24px; border-bottom:1px solid #d9dcd7; }
+.gkg-dialog header span { font:600 10px var(--font-geist-mono),monospace; letter-spacing:.13em; color:#626d64; }
+.gkg-dialog h2 { font-size:23px; font-weight:750; letter-spacing:-.04em; }
+.gkg-dialog .gkg { padding:18px 24px 24px; }
+.gkg { min-width:0; font-size:14px; line-height:1.65; word-break:keep-all; overflow-wrap:anywhere; }
+.gkg button,.gkg-dialog header button,.gkg-link { background:#fff; color:#1d251f; border:1px solid #d1d6cd; font-weight:650; font-size:13px; border-radius:8px; padding:8px 13px; cursor:pointer; line-height:1.5; }
+.gkg button:hover,.gkg-dialog header button:hover,.gkg-link:hover { border-color:#7c8a6a; background:#f4fae5; }
+.gkg button[aria-pressed=true],.gkg-link { background:#18201e; color:#c8f135; border-color:#18201e; }
+.gkg-link:hover { color:#233312; }
+.gkg-link { display:inline-flex; justify-content:center; align-items:center; gap:7px; }
+.inspector .gkg-link { width:100%; margin-bottom:10px; }
+.gkg-tabs,.gkg-tools,.gkg-meta,.gkg-group>div { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.gkg-tabs button { flex:1 1 auto; }
+.gkg-intro { margin:12px 0; color:#435045; }
+.gkg-tools,.gkg-meta { justify-content:space-between; }
+.gkg-tools { margin:16px 0; font-size:12px; color:#59635c; }
+.gkg-tools input { background:white; border:1px solid #c8cec4; border-radius:9px; padding:9px 12px; font-size:14px; width:min(290px,100%); }
+.gkg-body { display:grid; gap:16px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; }
+.gkg-group + .gkg-group { margin-top:12px; }
+.gkg-group strong { display:block; margin-bottom:6px; color:#52604f; font-size:12px; }
+.gkg-group button,.gkg-flows button { padding:7px 10px; font:650 12px var(--font-geist-mono),monospace; box-shadow:0 2px 0 #1c2b1914; min-height:32px; }
+.gkg-detail { background:#192220; color:#f7f8f2; padding:21px; border-radius:15px; scroll-margin:105px; }
+.gkg-meta { color:#becdc4; font-size:12px; }
+.gkg-meta b { background:#c8f135; color:#172111; padding:6px 10px; border-radius:6px; font:750 14px var(--font-geist-mono),monospace; }
+.gkg-detail h4 { color:#fff; font-weight:720; font-size:21px; line-height:1.35; margin:20px 0 10px; letter-spacing:-.035em; }
+.gkg-detail p { color:#e0e8e3; line-height:1.75; margin:0; }
+.gkg-chord { margin:18px 0 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; color:#c2cfc8; font-size:12px; }
+.gkg-chord kbd { max-width:100%; white-space:normal; font:600 13px var(--font-geist-mono),monospace; border:1px solid #52605b; border-radius:6px; color:white; background:#303d38; padding:5px 9px; box-shadow:none; }
+.gkg-detail .gkg-caution { margin-top:17px; padding-top:14px; border-top:1px solid #45514c; color:#e4f5ad; font-size:13px; }
+.gkg-flows { margin-top:20px; }
+.gkg-flows>strong { display:block; font-size:16px; margin-bottom:6px; }
+.gkg-flows details { border-top:1px solid #dce0d9; padding:10px 0; }
+.gkg-flows summary { font-weight:650; cursor:pointer; }
+.gkg-flows details div,.gkg-flows details p { margin-top:10px; }
+.gkg .gkg-foot { color:#52604f; padding-top:14px; margin-top:12px; border-top:1px solid #dce0d9; font-size:12px; }
+.gkg-foot a { text-decoration:underline; text-underline-offset:3px; }
+.gkg-empty { padding:18px 0; }
+@media(max-width:700px) {
+ .gkg-dialog header,.gkg-dialog .gkg { padding:14px; }
+ .gkg-dialog h2 { font-size:18px; }
+ .gkg-body { grid-template-columns:minmax(0,1fr); }
+ .gkg-detail { padding:16px; }
+ .gkg-group button,.gkg-tabs button { padding:7px 8px; font-size:12px; }
+ .gkg-tools input { width:100%; }
+ .gkg-picks { max-height:29dvh; overflow:auto; padding:2px 2px 6px; }
+ .gkg-dialog header button { padding:7px 9px; }
+}
