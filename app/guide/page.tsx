@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { HardwareMap, HeroDevice, PairingCoach, PlateExplorer } from './guide-experience';
 import { LK_KINE_PROFILE } from '../lk-kine-profile';
 import { CODEX_BINDINGS, CODEX_COMMANDS_URL } from '../codex-preset';
@@ -120,7 +121,7 @@ export default function GuidePage() {
             <div className="section-copy">
               <p className="guide-eyebrow">NOVA KINE · AI CONSOLE</p>
               <h2>Codex 전용으로 시작하기</h2>
-              <p><a href="/?preset=codex-only">CODEX ONLY 열기 →</a>　지정한 Windows 창에만 단축키를 보냅니다. 일반 ChatGPT 채팅과 Codex 모드는 자동으로 구별할 수 없으므로 Codex 모드를 열어 두세요.</p>
+              <p><Link href="/?preset=codex-only">CODEX ONLY 열기 →</Link>　지정한 Windows 창에만 단축키를 보냅니다. 일반 ChatGPT 채팅과 Codex 모드는 자동으로 구별할 수 없으므로 Codex 모드를 열어 두세요.</p>
               <p><a href="/nova-console-win-x64.zip" download>Windows x64 미니앱 받기 ↓</a> · Windows 10 최신판 및 11용 서명되지 않은 휴대용 앱입니다. 압축을 개인 전용 폴더에 풀고 일반 사용자로 NovaConsole.exe를 실행하세요. 사이트는 설정 후 닫아도 됩니다.</p>
               <div className="step-list">
                 <div><b>1</b><span><strong>제어할 창 지정</strong><small>Codex 데스크톱에서 Codex 모드를 여세요. 미니앱에서 ‘Codex 창 지정’을 누른 뒤 3초 안에 해당 창을 클릭하세요. 창을 닫거나 미니앱을 재시작하면 다시 지정하세요.</small></span></div>
