@@ -14,11 +14,11 @@ async function moduleUrl(name) {
   const url = `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
   cache.set(name, url); return url;
 }
-const { createCodexKeys, WHEEL_MODES, normalizeWheelMode } = await import(await moduleUrl('codex-preset'));
+const { createCodexKeys, WHEEL_MODES, normalizeWheelMode, createPadKey, PAD_SLOTS } = await import(await moduleUrl('codex-preset'));
 const { parseShortcut, deviceKeycode } = await import(await moduleUrl('deck-actions'));
 const { transformLkKineLayout, physicalSlots, protectedKineAssignments, legacyButtonCleanup } = await import(await moduleUrl('lk-kine-profile'));
 const { applyDevicePreset } = await import(await moduleUrl('apply-device-preset'));
-const { ViaWebHidClient } = await import(await moduleUrl('via-webhid'));
+const { ViaWebHidClient, qmkKeycodeMatchesDomEvent } = await import(await moduleUrl('via-webhid'));
 const keys = createCodexKeys();
 const {consoleKeys,defaultBindings,actions,normalizeBindings,consoleSignal} = await import(await moduleUrl('console-profile'));
 const consoleMap = consoleKeys(defaultBindings);
@@ -55,6 +55,25 @@ for (const plate of ['A','B','C','D']) for (const mirror of [false,true]) for (c
   if(rotation===90) assert.deepEqual(layout.cells.slice(0,4).map(s=>[s.col,s.row]),[[7,1],[7,2],[7,3],[7,4]]);
   assert.equal(slots.filter(s=>!s.protected).length,plate==='D'?23:20);
   assert.equal(layout.cells.length, plate === 'D' ? 24 : 21);
+  const pad=PAD_SLOTS[plate];
+  assert.equal(new Set(pad).size,11);
+  assert.ok(pad.every(i=>layout.cells[i]?.section==='plate'));
+  const labels=['7','8','9','4','5','6','1','2','3','ENTER','0'];
+  const codes=[0x5f,0x60,0x61,0x5c,0x5d,0x5e,0x59,0x5a,0x5b,0x58,0x62];
+  for(const [i,label] of labels.entries()){
+    const index=pad[i], key=createPadKey(plate,index,'numpad');
+    assert.equal(key.label,label);
+    assert.equal(deviceKeycode(key,index),codes[i]);
+    assert.ok(qmkKeycodeMatchesDomEvent(codes[i],{code:'Numpad'+(i===9?'Enter':label),ctrlKey:false,altKey:false,shiftKey:false,metaKey:false}));
+    assert.equal(deviceKeycode(createPadKey(plate,index,'digits'),index),[36,37,38,33,34,35,30,31,32,40,39][i]);
+  }
+  for(const i of [0,1,2,3,24,25,26]) assert.equal(createPadKey(plate,i,'numpad'),undefined);
+  if(plate==='A'&&!mirror&&rotation===90){
+    const numeric=pad.map(i=>layout.cells[i]);
+    assert.deepEqual(numeric.map(c=>c.matrix),['0,4','0,2','0,1','1,4','1,3','1,1','2,4','2,3','2,1','3,3','3,1']);
+    assert.deepEqual(numeric.map(c=>[c.col,c.row,c.width]),[[3,1,1],[4,1,1],[5,1,1],[3,2,1],[4,2,1],[5,2,1],[3,3,1],[4,3,1],[5,3,1],[3,4,2],[5,4,1]]);
+    assert.deepEqual(pad.map(i=>keys[i].label),['SIDEBAR','RECENT 4','RECENT 1','TERMINAL','RECENT 5','RECENT 2','FILES','RECENT 6','RECENT 3','REVIEW','MODEL']);
+  }
   layout.cells.forEach((cell, index) => assert.notEqual(deviceKeycode(keys[index], index), null));
   layout.cells.forEach((cell,i)=>{if(i!==3) assert.equal(deviceKeycode(consoleMap[i],i),parseShortcut(consoleSignal(i)))});
 }
@@ -96,6 +115,21 @@ await applyDevicePreset(sim,legacyButtonCleanup(4,['4,10']),[],()=>{});
 assert.equal(read(0,'4,10'),0);
 assert.equal(read(0,'4,11'),0x7e03);
 console.log('PASS: BT strip, protected Fn, wheel buttons, migration and rollback');
+const full=physicalSlots(transformLkKineLayout('A',false,90).cells).filter(s=>!s.protected);
+const mapFor=hybrid=>full.map(({index,matrix})=>{
+  const key=(hybrid && createPadKey('A',index,'numpad'))||keys[index];
+  return {layer:0,address:matrix,keycode:deviceKeycode(key,index),label:key.label};
+});
+const applyMap=hybrid=>applyDevicePreset(sim,[...protectedKineAssignments(),...mapFor(hybrid)],[],()=>{});
+await applyMap(false);
+const savedFull=new Map(memory);
+await applyMap(true);
+assert.equal([...memory].filter(([k,v])=>savedFull.get(k)!==v).length,11);
+assert.equal(read(0,'3,3'),0x58);
+assert.equal(read(0,'3,1'),0x62);
+await applyMap(false);
+assert.deepEqual(memory,savedFull);
+console.log('PASS: GPT + NUM physical positions, keypad and digit modes, full preset round trip');
 const assignments = [{ layer:0, address:'0,0', keycode:123, label:'test' }];
 const encoder = [{ layer:0, clockwise:false, keycode:456 }];
 let keyValue = 10, wheelValue = 20, writes = 0, failRead = true, failVerify = false;

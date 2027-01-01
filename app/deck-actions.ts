@@ -19,11 +19,13 @@ const basic: Record<string, number> = {
   Enter: 0x28, Esc: 0x29, Backspace: 0x2a, Tab: 0x2b, Space: 0x2c,
   Minus: 0x2d, Equal: 0x2e, Backtick: 0x35, Slash: 0x38, Home: 0x4a, PageUp: 0x4b, Delete: 0x4c,
   End: 0x4d, PageDown: 0x4e, Right: 0x4f, Left: 0x50, Down: 0x51, Up: 0x52,
+  NumLock: 0x53, NumpadEnter: 0x58, Numpad0: 0x62,
   Mute: 0xa8, 'Volume Up': 0xa9, 'Volume Down': 0xaa,
 };
 for (let i = 0; i < 26; i++) basic[String.fromCharCode(65 + i)] = 4 + i;
 for (let i = 1; i <= 9; i++) basic[String(i)] = 0x1d + i;
 basic['0'] = 0x27;
+for (let i = 1; i <= 9; i++) basic[`Numpad${i}`] = 0x58 + i;
 for (let i = 1; i <= 24; i++) basic[`F${i}`] = i <= 12 ? 0x39 + i : 0x68 + i - 13;
 export const SHORTCUT_KEYS = Object.keys(basic);
 const legacy: Record<string, string> = { '⌘C':'Ctrl+C', '⌘V':'Ctrl+V', '⌘Z':'Ctrl+Z', '⇧⌘Z':'Ctrl+Shift+Z', '⌘S':'Ctrl+S', '⌘+':'Ctrl+Shift+Equal', '⌘-':'Ctrl+Minus', '⇧1':'Shift+1', '⇧⌘4':'Win+Shift+S', '⌘Space':'Win+S', '⌃⌘Q':'Win+L' };

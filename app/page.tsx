@@ -10,7 +10,7 @@ import { consoleKeys, consoleSignal, defaultBindings, soloBindings, normalizeBin
 import { ConsoleBinding, ConsolePanel } from './console-panel';
 import { ActionRunner, type ActionRunnerHandle } from './action-runner';
 import { actionIssue, assignmentIssue, deviceKeycode, parseShortcut, sanitizeActionSettings, type ActionType, type ActionSettings } from './deck-actions';
-import { CODEX_COMMANDS_URL, createCodexKeys, normalizeWheelMode, WHEEL_MODES, type WheelMode } from './codex-preset';
+import { CODEX_COMMANDS_URL, createCodexKeys, createPadKey, PAD_SLOTS, type PadMode, normalizeWheelMode, WHEEL_MODES, type WheelMode } from './codex-preset';
 import { applyDevicePreset } from './apply-device-preset';
 import { ProductBrand, ProductLink } from './product-brand';
 import {
@@ -45,7 +45,7 @@ type KeyConfig = {
   tone?: 'dark' | 'lime';
   settings?: ActionSettings;
 };
-type Layer = { id: string; name: string; short: string; keys: KeyConfig[]; bindings?:string[]; useEncoder?:boolean; wheel?: WheelMode };
+type Layer = { id: string; name: string; short: string; keys: KeyConfig[]; bindings?:string[]; useEncoder?:boolean; padMode?:PadMode; wheel?: WheelMode };
 type Macro = { id: string; name: string; steps: string[] };
 type ConnectionMode = 'usb' | '2.4g' | 'bluetooth';
 type HardwareConfig = { plate: PlateId; mirrored: boolean; rotation: Rotation; connectionMode: ConnectionMode };
@@ -101,6 +101,7 @@ const createDefaultConfig = (): DeckConfig => ({
       ...protectedBluetoothKeys('ai'),
     ]},
     { id: 'codex', name: 'GPT CODEX', short: 'GPT', wheel: 'chats', keys: [...createCodexKeys().map((item,i)=>i===3?homeFnKey:item), ...protectedBluetoothKeys('codex')] },
+    { id:'hybrid', name:'GPT + NUM', short:'NUM', wheel:'chats', padMode:'numpad', keys:[...createCodexKeys().map((item,i)=>i===3?homeFnKey:{...item,id:'hybrid-'+i}),...protectedBluetoothKeys('hybrid')] },
     { id: 'dev', name: 'DEVELOP', short: 'DEV', keys: [
       key('dev-01','CODEX','application','Open Codex'), key('dev-02','CLAUDE','application','Open Claude Code'), key('dev-03','GITHUB','application','Open GitHub'), homeFnKey,
       key('dev-05','DEV','macro','Start dev server'), key('dev-06','BUILD','macro','Production build'), key('dev-07','TEST','macro','Run test suite'), key('dev-08','DEPLOY','macro','Deploy site','', 'dark'),
@@ -139,11 +140,12 @@ const createDefaultConfig = (): DeckConfig => ({
 
 const normalizeConfig = (candidate: DeckConfig): DeckConfig => {
   const defaults = createDefaultConfig();
+  const plate = candidate.hardware?.plate && Object.hasOwn(PAD_SLOTS,candidate.hardware.plate) ? candidate.hardware.plate : defaultHardware.plate;
   return {
     ...candidate,
     profile: typeof candidate.profile==='string'?candidate.profile:defaults.profile,
     hardware: {
-      plate:['A','B','C','D'].includes(candidate.hardware?.plate??'')?candidate.hardware!.plate:defaultHardware.plate,
+      plate,
       mirrored:typeof candidate.hardware?.mirrored==='boolean'?candidate.hardware.mirrored:false,
       rotation:[0,90,180,270].includes(candidate.hardware?.rotation??-1)?candidate.hardware!.rotation:defaultHardware.rotation,
       connectionMode:['usb','2.4g','bluetooth'].includes(candidate.hardware?.connectionMode??'')?candidate.hardware!.connectionMode:'usb',
@@ -154,8 +156,9 @@ const normalizeConfig = (candidate: DeckConfig): DeckConfig => {
       if (!saved) return defaultLayer;
       if (defaultLayer.id==='solo') return makeConsoleLayer(normalizeBindings(saved.bindings,true),saved.useEncoder!==false,true);
       if (defaultLayer.id==='console') return makeConsoleLayer(normalizeBindings(saved.bindings),saved.useEncoder!==false);
-      return enforceProtectedBluetoothKeys({ ...defaultLayer, wheel: normalizeWheelMode(saved.wheel, defaultLayer.wheel ?? 'keep'), keys: defaultLayer.keys.map((fallback, index) => {
+      return enforceProtectedBluetoothKeys({ ...defaultLayer, padMode:saved.padMode==='digits'?'digits':defaultLayer.padMode, wheel: normalizeWheelMode(saved.wheel, defaultLayer.wheel ?? 'keep'), keys: defaultLayer.keys.map((fallback, index) => {
         const item=saved.keys?.[index];
+        if (defaultLayer.id==='hybrid' && PAD_SLOTS[plate].includes(index)) return fallback;
         if(!item||typeof item!=='object') return fallback;
         return {...fallback,id:fallback.id,
           label:typeof item.label==='string'?item.label.slice(0,10):fallback.label,
@@ -177,6 +180,7 @@ const profilePresets = [
   { name: 'Codex Only', layerId: 'solo', description: 'Windows 미니앱 · Codex 창 고정' },
   { name: 'Content Studio', layerId: 'ai', description: 'AI 제작·검토 워크플로' },
   { name: 'GPT Codex', layerId: 'codex', description: 'Windows 공식 단축키 · 최근 작업 6개 · 휠' },
+  { name: 'GPT + Num', layerId: 'hybrid', description: 'GPT 단축키와 숫자패드 11키' },
   { name: 'AI Console', layerId: 'console', description: 'Windows 미니앱 · Codex와 Claude Code' },
   { name: 'Development Hub', layerId: 'dev', description: 'Codex·Claude·Git 작업' },
   { name: 'Design Lab', layerId: 'design', description: 'Figma·Adobe·에셋 작업' },
@@ -240,13 +244,15 @@ export default function Home() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const saved = localStorage.getItem('kbrain-command-deck-v1');
-      if (!saved) return;
+      const route = new URLSearchParams(window.location.search).get('preset');
+      const requested = route==='gpt-num'?'hybrid':route==='codex-only'?'solo':null;
+      if (!saved && !requested) return;
       try {
-        const next = normalizeConfig(JSON.parse(saved) as DeckConfig);
-        const presetLayerId = new URLSearchParams(window.location.search).get('preset')==='codex-only' ? 'solo' : next.activeLayerId ?? profilePresets.find((preset) => preset.name === next.profile)?.layerId ?? next.layers[0]?.id;
+        const next = saved ? normalizeConfig(JSON.parse(saved) as DeckConfig) : createDefaultConfig();
+        const presetLayerId = requested ?? next.activeLayerId ?? profilePresets.find((preset) => preset.name === next.profile)?.layerId ?? next.layers[0]?.id;
         const restoredLayer = next.layers.find((layer) => layer.id === presetLayerId) ?? next.layers[0];
         const first = restoredLayer?.keys[0];
-        const loaded = restoredLayer.id==='solo'?{...next,activeLayerId:'solo',profile:'Codex Only'}:next;
+        const loaded = requested ? {...next,activeLayerId:restoredLayer.id,profile:profilePresets.find(p=>p.layerId===requested)!.name} : next;
         setConfig(loaded);
         if (first) { setActiveLayerId(restoredLayer.id); setSelectedKeyId(first.id); setDraft(first); }
       } catch { /* keep safe defaults */ }
@@ -254,13 +260,24 @@ export default function Home() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const activeLayer = useMemo(() => config.layers.find(layer => layer.id === activeLayerId) ?? config.layers[0], [config, activeLayerId]);
+  const hardware = config.hardware ?? defaultHardware;
+  const hybrid = activeLayerId==='hybrid';
+  const activeLayer = useMemo(() => {
+    const layer = config.layers.find(layer => layer.id === activeLayerId) ?? config.layers[0];
+    if (!hybrid) return layer;
+    // Preserve the editable shortcuts underneath when the user changes plates.
+    return {...layer,keys:layer.keys.map((item,i)=>{
+      const numeric=createPadKey(hardware.plate,i,layer.padMode??'numpad');
+      return numeric ? {...item,...numeric} : item;
+    })};
+  }, [config,activeLayerId,hybrid,hardware.plate]);
+  const layerNumber = String(config.layers.findIndex(layer=>layer.id===activeLayer.id)+1).padStart(2,'0');
   const selectedIndex = activeLayer.keys.findIndex(item => item.id === selectedKeyId);
   const only = activeLayer.id==='solo';
   const consoleMode = only || activeLayer.id==='console';
   const bindings = activeLayer.bindings ?? defaultBindings;
   const protectedSelected = selectedIndex===3 || selectedIndex>=24;
-  const hardware = config.hardware ?? defaultHardware;
+  const padKey = hybrid && PAD_SLOTS[hardware.plate].includes(selectedIndex) ? activeLayer.keys[selectedIndex] : undefined;
   const physicalLayout = useMemo(() => transformLkKineLayout(hardware.plate, hardware.mirrored, hardware.rotation), [hardware]);
   const slots = useMemo(()=>physicalSlots(physicalLayout.cells),[physicalLayout.cells]);
   const actionAssignments = useMemo(() => slots.filter(slot=>!slot.protected)
@@ -311,6 +328,9 @@ export default function Home() {
       return presetMatch?.matrix ?? defaultInputMatrix[event.code];
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code==='NumpadEnter' || (event.code==='Enter' && hybrid && activeLayer.padMode==='digits')) {
+        if (!(event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable=true]'))) event.preventDefault();
+      }
       const address = addressForEvent(event);
       if (!address) return;
       setTestSource((source) => source === 'matrix' ? source : 'keyboard');
@@ -325,10 +345,18 @@ export default function Home() {
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); };
-  }, [keyTestEnabled, actionAssignments]);
+  }, [keyTestEnabled, actionAssignments, hybrid, activeLayer.padMode]);
 
   const flash = (message: string) => { setToast(message); window.setTimeout(() => setToast(''), 2200); };
   const switchLayer = (id: string) => {
+    if (applyState.status==='applying') return;
+    const url=new URL(window.location.href);
+    if (url.searchParams.has('preset')) {
+      url.searchParams.delete('preset');
+      window.history.replaceState(window.history.state,'',url);
+    }
+    setTestedKeys(new Set()); setDomPressed(new Set());
+    setApplyState({status:'idle',done:0,total:0,message:''});
     const next = config.layers.find(layer => layer.id === id) ?? config.layers[0];
     setActiveLayerId(next.id); setSelectedKeyId(next.keys[0].id); setDraft(next.keys[0]);
     setConfig(current => {
@@ -345,6 +373,13 @@ export default function Home() {
     if (selectedIndex>=0) setDraft(layer.keys[selectedIndex]);
   };
   const updateConsole = (index:number, action:string) => saveConsole(bindings.map((value,i)=>i===index?action:value));
+  const updatePadMode = (padMode:PadMode) => {
+    const next = {...config, layers:config.layers.map(layer=>layer.id==='hybrid'?{...layer,padMode}:layer),updatedAt:new Date().toISOString()};
+    setConfig(next);
+    localStorage.setItem('kbrain-command-deck-v1',JSON.stringify(next));
+    setApplyState({status:'idle',done:0,total:0,message:'숫자 입력 변경 · USB로 다시 적용하세요'});
+    setTestedKeys(new Set()); setDomPressed(new Set());
+  };
   const updateWheel = (wheel: WheelMode) => {
     setConfig(current => {
       const next = { ...current, layers: current.layers.map(layer => layer.id === activeLayerId ? { ...layer, wheel } : layer), updatedAt: new Date().toISOString() };
@@ -359,18 +394,23 @@ export default function Home() {
   };
   const clickKey = (item: KeyConfig) => { keySound.play(); selectKey(item); if(window.innerWidth<=1050) document.getElementById('key-inspector')?.scrollIntoView({block:'start',behavior:'smooth'}); };
   const saveDraft = () => {
+    if (padKey) return;
     if (protectedSelected || protectedActions.has(draft.action)) { flash('무선 연결 보호 키는 프리셋에서 변경할 수 없습니다'); return; }
     const issue=actionIssue(draft); if(issue) { flash(issue); return; }
     const next: DeckConfig = { ...config, updatedAt:new Date().toISOString(), layers:config.layers.map(layer => layer.id === activeLayerId ? { ...layer, keys:layer.keys.map(item => item.id === draft.id ? draft : item) } : layer) };
     setConfig(next); localStorage.setItem('kbrain-command-deck-v1', JSON.stringify(next)); flash(`${draft.label} 키를 저장했습니다`);
   };
   const resetLayer = () => {
+    if (applyState.status==='applying') return;
     const original = createDefaultConfig().layers.find(layer => layer.id === activeLayerId)!;
     const next = { ...config, layers:config.layers.map(layer => layer.id === activeLayerId ? original : layer) };
     setConfig(next); localStorage.setItem('kbrain-command-deck-v1', JSON.stringify(next)); setSelectedKeyId(original.keys[0].id); setDraft(original.keys[0]); flash('현재 레이어를 기본값으로 복원했습니다');
   };
   const exportConfig = () => {
-    const blob = new Blob([JSON.stringify({ ...config, via:viaProfile, updatedAt:new Date().toISOString() }, null, 2)], { type:'application/json' });
+    const layers = config.layers.map(layer=>layer.id!=='hybrid'?layer:{
+      ...layer, keys:layer.keys.map((item,index)=>({...item,...createPadKey(hardware.plate,index,layer.padMode??'numpad')})),
+    });
+    const blob = new Blob([JSON.stringify({ ...config,layers,via:viaProfile,updatedAt:new Date().toISOString() }, null, 2)], { type:'application/json' });
     const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href=url; anchor.download='nova-kine-config.json'; anchor.click(); URL.revokeObjectURL(url); flash('JSON 설정을 내보냈습니다');
   };
   const importConfig = (event: ChangeEvent<HTMLInputElement>) => {
@@ -381,16 +421,13 @@ export default function Home() {
     reader.readAsText(file); event.target.value='';
   };
   const selectProfile = (name: string, layerId: string) => {
-    setConfig((current) => {
-      const next = { ...current, profile:name, updatedAt:new Date().toISOString() };
-      localStorage.setItem('kbrain-command-deck-v1', JSON.stringify(next));
-      return next;
-    });
+    if (applyState.status==='applying') return;
     switchLayer(layerId);
     setShowProfiles(false);
     flash(`${name} 프리셋을 화면에 불러왔습니다`);
   };
   const updateHardware = (patch: Partial<HardwareConfig>) => {
+    if (applyState.status==='applying') return;
     setConfig(prev => {
       const next = { ...prev, hardware:{ ...(prev.hardware??defaultHardware), ...patch }, updatedAt:new Date().toISOString() };
       localStorage.setItem('kbrain-command-deck-v1', JSON.stringify(next));
@@ -530,15 +567,39 @@ export default function Home() {
         <section className="canvas-panel">
           <label className="mobile-layer-picker">프리셋<select value={activeLayer.id} onChange={event => switchLayer(event.target.value)}>{config.layers.map(layer => <option key={layer.id} value={layer.id}>{layer.name}</option>)}</select></label>
           <div className="section-heading">
-            <div><p className="eyebrow">KEYMAP / LAYER {String(config.layers.indexOf(activeLayer)+1).padStart(2,'0')}</p><h1>{activeLayer.name}</h1></div>
+            <div><p className="eyebrow">KEYMAP / LAYER {layerNumber}</p><h1>{activeLayer.name}</h1></div>
             <div className="history-actions"><button aria-label="이전 키" onClick={() => stepKey(-1)}>←</button><button aria-label="다음 키" onClick={() => stepKey(1)}>→</button><button onClick={resetLayer}>초기화</button></div>
           </div>
 
+          {(activeLayer.id==='codex'||hybrid||only) && <nav className="codex-variants" aria-label="GPT 프리셋">
+            {([['codex','GPT 전체'],['hybrid','GPT + 숫자패드'],['solo','Codex 미니앱']] as const).map(([id,title])=>
+              <button type="button" key={id} aria-pressed={activeLayer.id===id} disabled={applyState.status==='applying'} onClick={()=>switchLayer(id)}>{title}</button>)}
+          </nav>}
+          {hybrid && <section className="codex-preset-panel hybrid-panel" aria-label="GPT와 숫자패드">
+            <div>
+              <p className="eyebrow">GPT + NUM · WINDOWS</p>
+              <h2>숫자 입력과 GPT 단축키</h2>
+              <p>숫자와 Enter는 현재 창에 직접 입력됩니다. 나머지 키와 휠은 GPT CODEX 기본 배열을 따릅니다. 모드를 바꾸면 USB로 다시 적용하세요.</p>
+              <label>숫자 입력 방식
+                <select value={activeLayer.padMode} disabled={applyState.status==='applying'} onChange={e=>updatePadMode(e.target.value as PadMode)}>
+                  <option value="numpad">숫자패드 · Num Lock 켜기</option>
+                  <option value="digits">일반 숫자키 · Num Lock 무관</option>
+                </select>
+              </label>
+              <p>{activeLayer.padMode==='digits'?'일반 숫자키와 Enter를 보냅니다.':'Num Lock이 꺼지면 방향키 등으로 동작합니다. 미니앱의 흰색 LED 알림은 꺼 두세요.'}</p>
+              {(hardware.plate!=='A'||hardware.mirrored||hardware.rotation!==90)&&<p><b>사진 기준은 Plate A · LEFT · 90°입니다.</b> 현재 배열의 실제 위치는 3D 키 라벨을 확인하세요.</p>}
+            </div>
+            <div className="pad-block" aria-label="숫자키 선택">
+              {PAD_SLOTS[hardware.plate].map(index=>{
+                const item=activeLayer.keys[index], matrix=physicalLayout.cells[index].matrix;
+                return <button type="button" key={item.id} title={item.action} aria-pressed={selectedIndex===index} className={pressedKeys.has(matrix)?'pressed':''} onClick={()=>clickKey(item)}>{item.label}</button>;
+              })}
+            </div>
+          </section>}
           {activeLayer.id === 'codex' && <section className="codex-preset-panel" aria-label="GPT Codex 실사용 안내">
             <div><p className="eyebrow">WINDOWS DESKTOP · DIRECT KEYS</p><h2>작업 여섯 개. 손끝으로 전환.</h2><p>최근 작업 1–6, 응답 대기 작업, 모델 메뉴와 개발 도구를 실제 단축키로 연결합니다. 기본 구성은 별도 실행 파일·API 키가 필요 없습니다.</p></div>
             <div className="codex-chips"><span>RECENT 1–6</span><span>ATTENTION</span><span>MODEL</span><span>REVIEW / TERMINAL</span><span>BT SAFE ×3</span></div>
-            <div className="console-links"><button type="button" onClick={()=>switchLayer('solo')}>Codex 창 고정 · Windows 미니앱 →</button></div>
-            <details><summary>적용 순서와 가능한 범위 확인</summary><ol><li>USB-C 연결 → 이 프리셋의 키·휠 확인 → 「프리셋을 기기에 적용」.</li><li>Windows의 Codex 데스크톱 창을 활성화하고 NEW·COMMAND부터 테스트하세요. 단축키를 바꾼 경우 오른쪽 키 설정도 맞춰야 합니다.</li><li>BT1/2/3으로 Windows에 연결하면 저장한 키 입력을 무선으로 사용합니다. 사이트를 열어둘 필요가 없습니다.</li></ol><p>현재 앱의 Codex 모드용입니다. ChatGPT 웹·Codex CLI·다른 앱의 단축키와는 다릅니다. RECENT는 고정 에이전트가 아닌 최근 작업 순서이며, 휠은 현재 화면에 따라 작업 또는 탭을 전환합니다.</p><p>자동 승인·강제 중단·모델 자동 변경을 기본 키에 넣지 않았습니다. LED 작업 상태 자동 수신과 물리 LED 제어는 아직 연동되지 않았습니다. 버튼 클릭은 설정 선택이며 Codex를 원격 조작하지 않습니다.</p><p>이는 사이트의 추가 프리셋입니다. 적용하면 기기 Layer 0를 교체하며, 화면 프리셋 선택만으로 실제 장치가 전환되지는 않습니다. Home/Fn과 무선용 Layer 2는 보존합니다.</p><a href={CODEX_COMMANDS_URL} target="_blank" rel="noreferrer">공식 Windows 단축키 ↗</a> · <a href="/guide#codex">Codex 활용 가이드 →</a></details>
+            <details><summary>적용 순서와 가능한 범위 확인</summary><ol><li>USB-C 연결 → 이 프리셋의 키·휠 확인 → 「프리셋을 기기에 적용」.</li><li>Windows의 Codex 데스크톱 창을 활성화하고 NEW·COMMAND부터 테스트하세요. 단축키를 바꾼 경우 오른쪽 키 설정도 맞춰야 합니다.</li><li>BT1/2/3으로 Windows에 연결하면 저장한 키 입력을 무선으로 사용합니다. 사이트를 열어둘 필요가 없습니다.</li></ol><p>현재 앱의 Codex 모드용입니다. ChatGPT 웹·Codex CLI·다른 앱의 단축키와는 다릅니다. RECENT는 고정 에이전트가 아닌 최근 작업 순서이며, 휠은 현재 화면에 따라 작업 또는 탭을 전환합니다.</p><p>자동 승인·강제 중단·모델 자동 변경을 기본 키에 넣지 않았습니다. 작업 알림에는 Windows 미니앱이 필요합니다. 버튼 클릭은 설정 선택이며 Codex를 원격 조작하지 않습니다.</p><p>이는 사이트의 추가 프리셋입니다. 적용하면 기기 Layer 0를 교체하며, 화면 프리셋 선택만으로 실제 장치가 전환되지는 않습니다. Home/Fn과 무선용 Layer 2는 보존합니다.</p><a href={CODEX_COMMANDS_URL} target="_blank" rel="noreferrer">공식 Windows 단축키 ↗</a> · <a href="/guide#codex">Codex 활용 가이드 →</a></details>
           </section>}
 
           {consoleMode ? <>
@@ -588,9 +649,9 @@ export default function Home() {
 
         <aside id="key-inspector" className="inspector">
           <p className="eyebrow">SELECTED KEY</p>
-          <div className="selected-summary"><span>{draft.glyph}</span><div><strong>{draft.label}</strong><small>{protectedSelected?'WIRELESS SAFE · 변경 잠금':selectedIndex<3?'휠 옆 버튼 0'+(selectedIndex+1):`Key ${String(selectedIndex+1).padStart(2,'0')} · Layer ${String(config.layers.indexOf(activeLayer)+1).padStart(2,'0')}`}</small></div></div>
-          {protectedSelected ? <div className="protected-key-note"><b>무선 연결 보호 키</b><p>{(draft.action==='LT(2,KC_HOME)'||selectedIndex===3)?'짧게 누르면 Home, 길게 누르면 제조사 Layer 2가 열립니다. 이 키를 보존해야 기존 Home + 1/2/3 페어링 조합을 계속 사용할 수 있습니다.':`${draft.label}는 LK-KINE 펌웨어의 ${draft.action} 키코드를 직접 실행합니다. 짧게 눌러 채널을 전환하고 3-5초 길게 눌러 해당 슬롯을 페어링하세요.`}</p><span>모든 프리셋의 독립 4키에 적용됩니다. BT 전환은 단독으로 사용하세요. HOME/FN과 BT1을 함께 길게 누르면 공장 초기화될 수 있습니다.</span></div> : consoleMode ? <><ConsoleBinding only={only} index={selectedIndex} bindings={bindings} onSet={updateConsole}/><p className="console-tip">변경 사항은 이 브라우저에 자동 저장됩니다. 미니앱 설정 파일을 다시 받아 실행 중인 창에 놓으세요. 키 동작만 바꿀 때는 USB로 다시 기록할 필요가 없습니다.</p></> : <>
-            {activeLayer.id === 'codex' && <div className="codex-key-note"><b>Windows · 활성 창에 키 입력</b><p>{draft.kind === 'keyboard' ? `${draft.settings?.shortcut ?? draft.action} — ${draft.prompt}` : '기본 단축키가 아닌 사용자 지정 액션입니다. 실행 모드의 연결 조건을 확인하세요.'}</p><small>직접 키 입력에는 사이트의 실행 전 확인·HUD 옵션이 개입하지 않습니다. 다른 앱에 포커스가 있으면 그 앱이 입력을 받습니다.</small></div>}
+          <div className="selected-summary"><span>{draft.glyph}</span><div><strong>{draft.label}</strong><small>{protectedSelected?'WIRELESS SAFE · 변경 잠금':selectedIndex<3?'휠 옆 버튼 0'+(selectedIndex+1):`Key ${String(selectedIndex+1).padStart(2,'0')} · Layer ${layerNumber}`}</small></div></div>
+          {padKey ? <div className="codex-key-note"><b>{padKey.action} · 직접 입력</b><p>{padKey.prompt}</p><small>이 11키는 숫자 입력용입니다. GPT 전체로 바꾸면 원래 단축키를 사용할 수 있습니다.</small></div> : protectedSelected ? <div className="protected-key-note"><b>무선 연결 보호 키</b><p>{(draft.action==='LT(2,KC_HOME)'||selectedIndex===3)?'짧게 누르면 Home, 길게 누르면 제조사 Layer 2가 열립니다. 이 키를 보존해야 기존 Home + 1/2/3 페어링 조합을 계속 사용할 수 있습니다.':`${draft.label}는 LK-KINE 펌웨어의 ${draft.action} 키코드를 직접 실행합니다. 짧게 눌러 채널을 전환하고 3-5초 길게 눌러 해당 슬롯을 페어링하세요.`}</p><span>모든 프리셋의 독립 4키에 적용됩니다. BT 전환은 단독으로 사용하세요. HOME/FN과 BT1을 함께 길게 누르면 공장 초기화될 수 있습니다.</span></div> : consoleMode ? <><ConsoleBinding only={only} index={selectedIndex} bindings={bindings} onSet={updateConsole}/><p className="console-tip">변경 사항은 이 브라우저에 자동 저장됩니다. 미니앱 설정 파일을 다시 받아 실행 중인 창에 놓으세요. 키 동작만 바꿀 때는 USB로 다시 기록할 필요가 없습니다.</p></> : <>
+            {(activeLayer.id === 'codex'||hybrid) && <div className="codex-key-note"><b>Windows · 활성 창에 키 입력</b><p>{draft.kind === 'keyboard' ? `${draft.settings?.shortcut ?? draft.action} — ${draft.prompt}` : '기본 단축키가 아닌 사용자 지정 액션입니다. 실행 모드의 연결 조건을 확인하세요.'}</p><small>직접 키 입력에는 사이트의 실행 전 확인·HUD 옵션이 개입하지 않습니다. 다른 앱에 포커스가 있으면 그 앱이 입력을 받습니다.</small></div>}
             <div className="field-pair"><div><label htmlFor="label">키 라벨</label><input id="label" value={draft.label} onChange={e => setDraft({...draft,label:e.target.value.toUpperCase().slice(0,10)})} /></div><div><label htmlFor="glyph">아이콘</label><input id="glyph" value={draft.glyph} onChange={e => setDraft({...draft,glyph:e.target.value.slice(0,3)})} /></div></div>
             <label>액션 유형</label>
             <div className="type-grid">{(Object.keys(typeLabels) as ActionType[]).map(kind => <button key={kind} className={draft.kind===kind?'active':''} onClick={() => setDraft({...draft,kind,action:actionOptions[kind][0],settings:{}})}>{typeLabels[kind]}</button>)}</div>

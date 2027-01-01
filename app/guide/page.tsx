@@ -154,6 +154,10 @@ export default function GuidePage() {
           <section id="codex" className="guide-section">
             <div className="section-number">GPT</div><div className="section-copy"><p className="guide-eyebrow">CODEX DESKTOP · WINDOWS</p><h2>구체적인 Codex 작업 도구로 사용하기</h2>
               <p>「GPT CODEX」는 기존 AI AGENTS와 별도로 추가한 Windows 데스크톱용 프리셋입니다. 작업 전환과 편집 도구를 직접 키 입력으로 실행하며 기본 구성에는 별도 프로그램이나 API 키가 필요 없습니다. ChatGPT 웹이나 Codex CLI용 키맵은 아닙니다.</p>
+              <h3>GPT 단축키와 숫자패드를 함께 쓰기</h3>
+              <p><Link href="/?preset=gpt-num">GPT + NUM 열기 →</Link>　Plate A를 가로 90°로 두고 LEFT를 선택하면 오른쪽 무선 키 옆이 위부터 7·8·9, 4·5·6, 1·2·3입니다. 맨 아래 긴 키는 Enter, 오른쪽은 0입니다. 휠과 나머지 단축키는 그대로 쓸 수 있습니다. 회전은 화면 방향만 바꿉니다.</p>
+              <p>숫자패드 방식은 Windows Num Lock을 켜고 미니앱의 흰색 LED 알림을 꺼 두세요. Num Lock이 자주 바뀌면 일반 숫자키를 선택하세요. Enter는 현재 앱에서 메시지를 보낼 수 있습니다. 메모장에서 먼저 테스트하세요.</p>
+              <p>전체 GPT 배열은 ‘GPT 전체’에서 선택하세요. 두 프리셋은 따로 저장됩니다. 변경할 때마다 USB로 ‘프리셋을 기기에 적용’을 누른 뒤 Bluetooth로 사용할 수 있습니다.</p>
               <div className="step-list"><div><b>1</b><span><strong>GPT CODEX 선택 후 USB로 적용</strong><small>화면에서 키와 E0 휠을 확인하고 「프리셋을 기기에 적용」을 누르세요. 사이트의 프리셋 선택은 미리보기이며, 적용해야 기기 Layer 0가 교체됩니다.</small></span></div><div><b>2</b><span><strong>Windows Codex 창에서 확인</strong><small>NEW → COMMAND → 최근 작업 → REVIEW 순서로 확인하세요. 설치 버전의 설정 → Keyboard Shortcuts와 다르면 키의 Windows 단축키를 수정하고 다시 적용하세요.</small></span></div><div><b>3</b><span><strong>무선으로 사용</strong><small>BT1/2/3으로 Windows에 연결하면 저장된 단축키를 전달합니다. 사이트는 닫아도 됩니다. Fn과 BT 보호 키는 다른 프리셋과 동일하게 유지됩니다.</small></span></div></div>
               <h3>각 키가 실제로 하는 일</h3><p>Plate A·B·C는 아래 첫 세 동작을 휠 옆에 배치하며, HOME/FN 다음 17개를 메인 키에 배치합니다. 독립 4키에는 BT1·BT2·BT3·HOME/FN이 고정됩니다. Plate D에는 마지막 3개가 추가됩니다. 가로·세로 회전은 표시 방향만 바꾸며 해당 키의 매트릭스 주소는 유지합니다.</p>
               <div className="combo-grid">{CODEX_BINDINGS.map(([label, shortcut, description]) => <Combo key={label} keys={[shortcut]} title={label} copy={description}/>)}</div>

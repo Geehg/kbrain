@@ -1,4 +1,5 @@
 import type { DeckAction } from './deck-actions';
+import type { PlateId } from './lk-kine-profile';
 
 export const CODEX_COMMANDS_URL = 'https://learn.chatgpt.com/docs/app/commands';
 // Windows desktop defaults, verified 2026-09-12. These are keystrokes, not API commands.
@@ -37,6 +38,29 @@ export function createCodexKeys(): (DeckAction & { glyph: string; tone?: 'dark' 
     kind: 'keyboard', action: shortcut, settings: { shortcut }, prompt: description,
     confirm: false, hud: false, tone: index === 2 ? 'lime' : index === 11 ? 'dark' : undefined,
   }));
+}
+
+// Physical slot indices, read across the unmirrored landscape view. The
+// renderer rotates the device, so changing the view must never move a keycode.
+export const PAD_LABELS = ['7','8','9','4','5','6','1','2','3','ENTER','0'] as const;
+export const PAD_SLOTS: Record<PlateId, readonly number[]> = {
+  A: [12,8,4, 13,9,5, 14,10,6, 11,7],
+  B: [15,8,4, 12,9,5, 13,10,6, 11,7],
+  C: [14,10,6, 15,11,7, 16,12,8, 13,9],
+  D: [12,8,4, 13,9,5, 14,10,6, 11,7],
+};
+export type PadMode = 'numpad' | 'digits';
+export function createPadKey(plate:PlateId, index:number, mode:PadMode) {
+  const pos = PAD_SLOTS[plate].indexOf(index);
+  if (pos < 0) return;
+  const label = PAD_LABELS[pos];
+  const name = label==='ENTER' ? 'Enter' : label;
+  const shortcut = mode==='digits' ? name : 'Numpad'+name;
+  return {
+    label, glyph:label==='ENTER'?'↵':label, action:shortcut, kind:'keyboard' as const,
+    settings:{shortcut}, confirm:false, hud:false,
+    prompt:label==='ENTER'?'현재 앱에서 Enter를 누릅니다. 채팅에서는 전송될 수 있습니다.':mode==='digits'?'일반 숫자키 · Num Lock과 무관':'숫자패드 입력 · Num Lock을 켜세요.',
+  };
 }
 
 export const WHEEL_MODES = {
