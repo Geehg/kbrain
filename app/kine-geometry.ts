@@ -15,7 +15,7 @@ export function kineKeyPlacements(plate: PlateId, mirrored: boolean): KineKeyPla
   const keys = LK_KINE_PLATES[plate].map((cell, index) => {
     const width = cell.width ?? 1;
     const depth = cell.height ?? 1;
-    const col = mirrored && plate !== 'D' ? 6 - cell.col - width : cell.col;
+    const col = cell.section==='plate' && mirrored && plate !== 'D' ? 6 - cell.col - width : cell.col;
     // The empty KLE row is a 5.4 mm separator, not a full key pitch.
     const startZ = cell.row === 1 ? 8 : 32.4 + (cell.row - 3) * KINE_PITCH;
     return {

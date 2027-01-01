@@ -15,10 +15,10 @@ import { applyDevicePreset } from './apply-device-preset';
 import { ProductBrand, ProductLink } from './product-brand';
 import {
   isLkKine,
-  LK_KINE_AUXILIARY,
-  LK_KINE_BLUETOOTH_AUX,
-  LK_KINE_FACTORY_WIRELESS_KEYS,
-  LK_KINE_HOME_FN,
+  LK_KINE_BLUETOOTH_STRIP,
+  physicalSlots,
+  protectedKineAssignments,
+  legacyButtonCleanup,
   LK_KINE_PROFILE,
   LK_KINE_WIRELESS_LAYER,
   transformLkKineLayout,
@@ -59,20 +59,20 @@ const key = (id: string, label: string, kind: ActionType, action: string, prompt
   id, label, glyph: label.slice(0, 2).toUpperCase(), kind, action, prompt, confirm: ['APPROVE', 'STOP', 'DEPLOY', 'MERGE'].includes(label), hud: kind === 'ai' || kind === 'agent', tone,
 });
 
-const protectedBluetoothKeys = (layerId: string) => LK_KINE_BLUETOOTH_AUX.map((control) =>
+const protectedBluetoothKeys = (layerId: string) => LK_KINE_BLUETOOTH_STRIP.map((control) =>
   key(`${layerId}-${control.action.toLowerCase()}`, control.label, 'system', control.action, '무선 연결 보호 키'),
 );
 
 const enforceProtectedBluetoothKeys = (layer: Layer): Layer => {
   const protectedKeys = protectedBluetoothKeys(layer.id);
-  return { ...layer, keys: layer.keys.map((item, index) => index >= 24 && index <= 26 ? protectedKeys[index - 24] : item) };
+  return { ...layer, keys: layer.keys.map((item, index) => index===3 ? homeFnKey : index >= 24 && index <= 26 ? protectedKeys[index - 24] : item) };
 };
 
 const homeFnKey = key('protected-home-fn', 'HOME/FN', 'system', 'LT(2,KC_HOME)', 'Bluetooth 및 무선 조합키 보호');
-const protectedActions = new Set(['LT(2,KC_HOME)', ...LK_KINE_BLUETOOTH_AUX.map((control) => control.action)]);
+const protectedActions = new Set(['LT(2,KC_HOME)', ...LK_KINE_BLUETOOTH_STRIP.map((control) => control.action)]);
 const makeConsoleLayer = (bindings:string[],useEncoder=true):Layer => ({
   id:'console', name:'AI CONSOLE', short:'WIN', bindings, useEncoder,
-  keys:[...consoleKeys(bindings),...protectedBluetoothKeys('console')],
+  keys:[...consoleKeys(bindings).map((item,i)=>i===3?homeFnKey:item),...protectedBluetoothKeys('console')],
 });
 
 const createDefaultConfig = (): DeckConfig => ({
@@ -86,7 +86,7 @@ const createDefaultConfig = (): DeckConfig => ({
       key('ai-01','RFP','agent','RFP Analyst','선택한 프로젝트의 RFP를 분석하고 요구사항, 산출물, 위험요소를 정리해줘.'),
       key('ai-02','SCRIPT','agent','Script Analyst','원고의 구조, 메시지, 러닝타임과 개선점을 분석해줘.'),
       key('ai-03','VISUAL','agent','Visual Strategy','콘텐츠에 적합한 비주얼 콘셉트와 레퍼런스 방향을 제안해줘.'),
-      key('ai-04','STORY','agent','Storyboard Planner','승인된 원고를 장면 단위 스토리보드로 변환해줘.'),
+      homeFnKey,
       key('ai-05','PLAN','agent','Instructional Designer'), key('ai-06','FORMAT','agent','Format Proposal'),
       key('ai-07','QA','agent','Production QA'), key('ai-08','PRODUCER','agent','AI Producer'),
       key('ai-09','ASK','ai','Ask current agent'), key('ai-10','FIX','ai','Fix selected output'),
@@ -99,9 +99,9 @@ const createDefaultConfig = (): DeckConfig => ({
       key('ai-23','CONTEXT','ai','Summarize context'), key('ai-24','SUMMARY','ai','Create handoff summary'),
       ...protectedBluetoothKeys('ai'),
     ]},
-    { id: 'codex', name: 'GPT CODEX', short: 'GPT', wheel: 'chats', keys: [...createCodexKeys(), ...protectedBluetoothKeys('codex')] },
+    { id: 'codex', name: 'GPT CODEX', short: 'GPT', wheel: 'chats', keys: [...createCodexKeys().map((item,i)=>i===3?homeFnKey:item), ...protectedBluetoothKeys('codex')] },
     { id: 'dev', name: 'DEVELOP', short: 'DEV', keys: [
-      key('dev-01','CODEX','application','Open Codex'), key('dev-02','CLAUDE','application','Open Claude Code'), key('dev-03','GITHUB','application','Open GitHub'), key('dev-04','TERM','application','Open Terminal'),
+      key('dev-01','CODEX','application','Open Codex'), key('dev-02','CLAUDE','application','Open Claude Code'), key('dev-03','GITHUB','application','Open GitHub'), homeFnKey,
       key('dev-05','DEV','macro','Start dev server'), key('dev-06','BUILD','macro','Production build'), key('dev-07','TEST','macro','Run test suite'), key('dev-08','DEPLOY','macro','Deploy site','', 'dark'),
       key('dev-09','ERROR','ai','Analyze error'), key('dev-10','DEBUG','ai','Debug issue'), key('dev-11','REVIEW','ai','Review changes'), key('dev-12','REFACTOR','ai','Refactor selection'),
       key('dev-13','COMMIT','macro','Git commit'), key('dev-14','PUSH','macro','Git push'), key('dev-15','PR','macro','Create pull request'), key('dev-16','MERGE','macro','Merge pull request','', 'dark'),
@@ -110,7 +110,7 @@ const createDefaultConfig = (): DeckConfig => ({
       ...protectedBluetoothKeys('dev'),
     ]},
     { id: 'design', name: 'DESIGN', short: 'DES', keys: [
-      key('des-01','FIGMA','application','Open Figma'), key('des-02','PS','application','Open Photoshop'), key('des-03','ILLUST','application','Open Illustrator'), key('des-04','PREMIERE','application','Open Premiere'),
+      key('des-01','FIGMA','application','Open Figma'), key('des-02','PS','application','Open Photoshop'), key('des-03','ILLUST','application','Open Illustrator'), homeFnKey,
       key('des-05','IMAGE','ai','Generate image'), key('des-06','VIDEO','ai','Generate video'), key('des-07','UPSCALE','ai','Upscale asset'), key('des-08','CUTOUT','ai','Remove background'),
       key('des-09','PNG','macro','Export PNG'), key('des-10','JPG','macro','Export JPG'), key('des-11','PDF','macro','Export PDF'), key('des-12','MP4','macro','Export MP4'),
       key('des-13','PROJECT','system','Open project'), key('des-14','NAS','application','Open NAS'), key('des-15','REF','system','Open references'), key('des-16','PROMPTS','system','Open prompt library'),
@@ -119,7 +119,7 @@ const createDefaultConfig = (): DeckConfig => ({
       ...protectedBluetoothKeys('design'),
     ]},
     { id: 'system', name: 'SYSTEM', short: 'SYS', keys: [
-      key('sys-01','FINDER','application','Open Finder'), key('sys-02','BROWSER','application','Open Browser'), key('sys-03','CHATGPT','application','Open ChatGPT'), key('sys-04','CLAUDE','application','Open Claude'),
+      key('sys-01','FINDER','application','Open Finder'), key('sys-02','BROWSER','application','Open Browser'), key('sys-03','CHATGPT','application','Open ChatGPT'), homeFnKey,
       key('sys-05','NAS','application','Open NAS'), key('sys-06','DOWNLOAD','system','Open Downloads'), key('sys-07','CAPTURE','keyboard','⇧⌘4'), key('sys-08','CLIP','system','Clipboard history'),
       key('sys-09','MUSIC','application','Open Music'), key('sys-10','VOL+','keyboard','Volume Up'), key('sys-11','VOL−','keyboard','Volume Down'), key('sys-12','MUTE','keyboard','Mute'),
       key('sys-13','CAL','application','Open Calendar'), key('sys-14','MAIL','application','Open Mail'), key('sys-15','NOTES','application','Open Notes'), key('sys-16','SEARCH','keyboard','⌘Space'),
@@ -254,22 +254,17 @@ export default function Home() {
   const selectedIndex = activeLayer.keys.findIndex(item => item.id === selectedKeyId);
   const consoleMode = activeLayer.id==='console';
   const bindings = activeLayer.bindings ?? defaultBindings;
-  const protectedSelected = protectedActions.has(draft.action) || (consoleMode && selectedIndex===3);
+  const protectedSelected = selectedIndex===3 || selectedIndex>=24;
   const hardware = config.hardware ?? defaultHardware;
   const physicalLayout = useMemo(() => transformLkKineLayout(hardware.plate, hardware.mirrored, hardware.rotation), [hardware]);
-  const actionAssignments = useMemo(() => physicalLayout.cells.map((cell,index)=>({key:activeLayer.keys[index],index,matrix:cell.matrix})).filter(item=>item.matrix!==LK_KINE_HOME_FN.address), [physicalLayout.cells,activeLayer]);
+  const slots = useMemo(()=>physicalSlots(physicalLayout.cells),[physicalLayout.cells]);
+  const actionAssignments = useMemo(() => slots.filter(slot=>!slot.protected)
+    .map(({matrix,index})=>({key:activeLayer.keys[index],index,matrix})), [slots,activeLayer]);
   const pressedKeys = useMemo(() => new Set<MatrixAddress>([...matrixPressed, ...domPressed]), [matrixPressed, domPressed]);
-  const modelKeys = useMemo(() => [
-    ...physicalLayout.cells.map((cell, index) => {
-      const isProtected = cell.matrix === LK_KINE_HOME_FN.address;
-      const item = isProtected ? homeFnKey : activeLayer.keys[index];
-      return { id: item.id, label: item.label, glyph: item.glyph, matrix: cell.matrix, protected: isProtected };
-    }),
-    ...LK_KINE_AUXILIARY.map((matrix, index) => {
-      const item = activeLayer.keys[24 + index];
-      return { id: item.id, label: item.label, glyph: item.glyph, matrix, protected: true };
-    }),
-  ], [physicalLayout.cells, activeLayer]);
+  const modelKeys = useMemo(() => slots.map(({matrix,index,protected:isProtected})=>{
+    const {id,label,glyph}=activeLayer.keys[index];
+    return {id,label,glyph,matrix,protected:isProtected};
+  }),[slots,activeLayer]);
 
   useEffect(() => {
     if (!keyTestEnabled || deviceState !== 'connected' || applyState.status === 'applying') return;
@@ -304,12 +299,11 @@ export default function Home() {
   useEffect(() => {
     if (!keyTestEnabled) return;
     const addressForEvent = (event: KeyboardEvent) => {
-      const assignments = [
-        ...physicalLayout.cells.map((cell,index)=>({address:cell.matrix,item:activeLayer.keys[index],index})),
-        ...LK_KINE_AUXILIARY.map((address,index)=>({address,item:activeLayer.keys[24+index],index:24+index})),
-      ];
-      const presetMatch = assignments.find(({item,index}) => { const code=deviceKeycode(item,index); return code!==null&&qmkKeycodeMatchesDomEvent(code,event); });
-      return presetMatch?.address ?? defaultInputMatrix[event.code];
+      const presetMatch = actionAssignments.find(({key,index}) => {
+        const code=deviceKeycode(key,index);
+        return code!==null&&qmkKeycodeMatchesDomEvent(code,event);
+      });
+      return presetMatch?.matrix ?? defaultInputMatrix[event.code];
     };
     const onKeyDown = (event: KeyboardEvent) => {
       const address = addressForEvent(event);
@@ -326,7 +320,7 @@ export default function Home() {
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); };
-  }, [keyTestEnabled, physicalLayout.cells, activeLayer]);
+  }, [keyTestEnabled, actionAssignments]);
 
   const flash = (message: string) => { setToast(message); window.setTimeout(() => setToast(''), 2200); };
   const switchLayer = (id: string) => {
@@ -354,9 +348,13 @@ export default function Home() {
     });
   };
   const selectKey = (item: KeyConfig) => { setSelectedKeyId(item.id); setDraft(item); };
+  const stepKey = (delta:number) => {
+    const current = slots.findIndex(slot=>slot.index===selectedIndex);
+    selectKey(activeLayer.keys[slots[(current+delta+slots.length)%slots.length].index]);
+  };
   const clickKey = (item: KeyConfig) => { keySound.play(); selectKey(item); if(window.innerWidth<=1050) document.getElementById('key-inspector')?.scrollIntoView({block:'start',behavior:'smooth'}); };
   const saveDraft = () => {
-    if (protectedActions.has(draft.action)) { flash('무선 연결 보호 키는 프리셋에서 변경할 수 없습니다'); return; }
+    if (protectedSelected || protectedActions.has(draft.action)) { flash('무선 연결 보호 키는 프리셋에서 변경할 수 없습니다'); return; }
     const issue=actionIssue(draft); if(issue) { flash(issue); return; }
     const next: DeckConfig = { ...config, updatedAt:new Date().toISOString(), layers:config.layers.map(layer => layer.id === activeLayerId ? { ...layer, keys:layer.keys.map(item => item.id === draft.id ? draft : item) } : layer) };
     setConfig(next); localStorage.setItem('kbrain-command-deck-v1', JSON.stringify(next)); flash(`${draft.label} 키를 저장했습니다`);
@@ -459,18 +457,18 @@ export default function Home() {
       return keycode===null?[]:[{layer:targetLayer,address:matrix as MatrixAddress,keycode,label:key.label}];
     });
     const skipped=actionAssignments.filter(({key})=>actionIssue(key));
-    const protectedAssignments = [
-      { layer:LK_KINE_HOME_FN.layer, address:LK_KINE_HOME_FN.address, keycode:LK_KINE_HOME_FN.keycode, label:'HOME/FN' },
-      ...LK_KINE_FACTORY_WIRELESS_KEYS.map((control) => ({ layer:LK_KINE_WIRELESS_LAYER, ...control })),
-      ...Array.from({length:layerCount}, (_, layer) => LK_KINE_BLUETOOTH_AUX.map((control) => ({ layer, ...control }))).flat(),
+    // Verify direct pairing and the Fn fallback before releasing the old BT buttons.
+    const assignments = [
+      ...protectedKineAssignments(),
+      ...presetAssignments,
+      ...legacyButtonCleanup(layerCount,skipped.map(({matrix})=>matrix)),
     ];
-    const assignments = [...presetAssignments, ...protectedAssignments];
     const wheel = consoleMode && activeLayer.useEncoder!==false ? {label:'AI Console',cw:consoleSignal(25),ccw:consoleSignal(24)} : WHEEL_MODES[normalizeWheelMode(activeLayer.wheel)];
     const encoder = wheel.cw ? [
       { layer: targetLayer, clockwise: false, keycode: parseShortcut(wheel.ccw)! },
       { layer: targetLayer, clockwise: true, keycode: parseShortcut(wheel.cw)! },
     ] : [];
-    if (!window.confirm(`${config.profile} · ${activeLayer.name}: 설정 완료 ${presetAssignments.length}개를 Layer 0에 기록합니다.\n미설정 ${skipped.length}개는 기존 키코드를 유지합니다${skipped.length?': '+skipped.map(({key})=>key.label).join(', '):''}.\n휠: ${wheel.label}${encoder.length ? ' · E0 양방향 백업 및 검증' : ''}\n\n${consoleMode?"Windows 미니앱이 실행 중일 때 지정한 창을 제어합니다. 다른 키보드의 동일한 단축키에도 반응합니다.":"단축키는 현재 활성 앱에 전달됩니다. 단축키 외의 액션은 사이트 실행 모드 또는 Windows 실행 파일이 있어야 작동합니다. 기록 성공은 프로그램 실행 성공이 아닙니다."}\n\nHOME/FN, Fn 조합과 BT1/BT2/BT3는 보호합니다. 계속할까요?`)) return;
+    if (!window.confirm(`${config.profile} · ${activeLayer.name}: 설정 완료 ${presetAssignments.length}개를 Layer 0에 기록합니다.\n미설정 ${skipped.length}개는 기존 키코드를 유지합니다(옛 BT 배정 제외)${skipped.length?': '+skipped.map(({key})=>key.label).join(', '):''}.\n휠: ${wheel.label}${encoder.length ? ' · E0 양방향 백업 및 검증' : ''}\n\n${consoleMode?"Windows 미니앱이 실행 중일 때 지정한 창을 제어합니다. 다른 키보드의 동일한 단축키에도 반응합니다.":"단축키는 현재 활성 앱에 전달됩니다. 단축키 외의 액션은 사이트 실행 모드 또는 Windows 실행 파일이 있어야 작동합니다. 기록 성공은 프로그램 실행 성공이 아닙니다."}\n\n독립 4키는 BT1 · BT2 · BT3 · HOME/FN입니다. 휠 옆은 가까운 순서로 ${activeLayer.keys.slice(0,3).map((item)=>actionIssue(item)?"미설정":item.label).join(" · ")}입니다. 기존 휠 옆 BT 고정은 상위 레이어에서도 해제합니다. Fn 조합은 유지합니다. 계속할까요?`)) return;
     setKeyTestEnabled(false);
     setApplyState({status:'applying',done:0,total:assignments.length,message:'현재 키맵을 백업하고 있습니다'});
     try {
@@ -528,7 +526,7 @@ export default function Home() {
           <label className="mobile-layer-picker">프리셋<select value={activeLayer.id} onChange={event => switchLayer(event.target.value)}>{config.layers.map(layer => <option key={layer.id} value={layer.id}>{layer.name}</option>)}</select></label>
           <div className="section-heading">
             <div><p className="eyebrow">KEYMAP / LAYER {String(config.layers.indexOf(activeLayer)+1).padStart(2,'0')}</p><h1>{activeLayer.name}</h1></div>
-            <div className="history-actions"><button aria-label="이전 키" onClick={() => selectKey(activeLayer.keys[(selectedIndex+activeLayer.keys.length-1)%activeLayer.keys.length])}>←</button><button aria-label="다음 키" onClick={() => selectKey(activeLayer.keys[(selectedIndex+1)%activeLayer.keys.length])}>→</button><button onClick={resetLayer}>초기화</button></div>
+            <div className="history-actions"><button aria-label="이전 키" onClick={() => stepKey(-1)}>←</button><button aria-label="다음 키" onClick={() => stepKey(1)}>→</button><button onClick={resetLayer}>초기화</button></div>
           </div>
 
           {activeLayer.id === 'codex' && <section className="codex-preset-panel" aria-label="GPT Codex 실사용 안내">
@@ -543,6 +541,21 @@ export default function Home() {
             <div className="wheel-settings"><label><input type="checkbox" checked={activeLayer.useEncoder!==false} disabled={applyState.status==='applying'} onChange={e=>saveConsole(bindings,e.target.checked)}/> E0 휠도 기기에 기록</label><small>휠을 지원하지 않는 펌웨어라면 해제하고 다시 적용하세요. 해제하면 기존 휠 신호가 유지됩니다.</small></div>
           </> : <div className="wheel-settings"><label htmlFor="wheel-mode">E0 휠 동작</label><select id="wheel-mode" value={normalizeWheelMode(activeLayer.wheel)} disabled={applyState.status==='applying'} onChange={event => updateWheel(normalizeWheelMode(event.target.value))}>{Object.entries(WHEEL_MODES).map(([id, mode]) => <option key={id} value={id}>{mode.label}</option>)}</select><small>{WHEEL_MODES[normalizeWheelMode(activeLayer.wheel)].cw ? `반시계: ${WHEEL_MODES[normalizeWheelMode(activeLayer.wheel)].ccw} / 시계: ${WHEEL_MODES[normalizeWheelMode(activeLayer.wheel)].cw} · USB 적용 시 지원 확인·읽기 검증` : '휠에는 기록하지 않습니다. 다른 프리셋에서 저장한 휠 동작도 그대로 유지됩니다.'}</small></div>}
 
+          <section className="wheel-buttons" aria-label="휠 옆 버튼 설정">
+            <div className="wheel-buttons-head"><b>휠 옆 버튼</b><span>휠에서 가까운 순서 · 버튼을 눌러 편집</span></div>
+            <div className="wheel-buttons-row">
+              <i aria-hidden="true"/>
+              {activeLayer.keys.slice(0,3).map((item,i)=><button key={item.id} type="button" aria-pressed={selectedIndex===i} onClick={()=>clickKey(item)}>
+                <small>0{i+1}</small><strong>{item.label}</strong>
+              </button>)}
+            </div>
+            {consoleMode && <div className="wheel-presets">
+              {([['AI 전환','codex','claude','auto'],['자료 수집','capture','undo','bundle'],['작업 확인','attention','review','find']] as const).map(([title,...set])=>
+                <button key={title} type="button" aria-pressed={set.every((id,i)=>bindings[i]===id)} onClick={()=>{saveConsole([...set,...bindings.slice(3)]); flash('미니앱 설정을 내려받아 앱 창에 놓으세요');}}>{title}</button>)}
+            </div>}
+            <p><b>독립 4키</b>　BT1 · BT2 · BT3 · HOME/FN　<span>가로 90° 기준 오른쪽 위부터</span></p>
+            <p>BT 키만 짧게 누르면 전환, 3–5초 누르면 페어링됩니다. <b>HOME/FN + BT1 길게 누름은 공장 초기화 조합입니다.</b></p>
+          </section>
           <div className="hardware-toolbar" aria-label="물리 배열 설정">
             <div className="hardware-options-scroll" aria-label="배열 및 키 테스트 옵션">
               <div className="hardware-group"><span>PLATE</span>{(['A','B','C','D'] as PlateId[]).map(plate => <button key={plate} className={hardware.plate===plate?'active':''} onClick={() => updateHardware({plate})}>{plate}</button>)}</div>
@@ -561,7 +574,7 @@ export default function Home() {
           </div>
           <div className="device-stage"><div>
             <div className="device-label"><span>NOVA KINE · PLATE {hardware.plate}</span><small>{hardware.rotation===90||hardware.rotation===270?'LANDSCAPE':'PORTRAIT'} · {hardware.mirrored?'RIGHT MIRROR':'LEFT STANDARD'} · {physicalLayout.cells.length} KEYS + 3 AUX + E0</small></div>
-            <KineScene plate={hardware.plate} mirrored={hardware.mirrored} rotation={hardware.rotation} keys={modelKeys} selectedId={selectedKeyId} pressed={pressedKeys} tested={testedKeys} connected={deviceState==='connected' && hardware.connectionMode==='usb'} onSelect={id => { const item=id===homeFnKey.id?homeFnKey:activeLayer.keys.find(key=>key.id===id); if(item) clickKey(item); }} />
+            <KineScene plate={hardware.plate} mirrored={hardware.mirrored} rotation={hardware.rotation} keys={modelKeys} selectedId={selectedKeyId} pressed={pressedKeys} tested={testedKeys} connected={deviceState==='connected' && hardware.connectionMode==='usb'} onSelect={id => { const item=activeLayer.keys.find(key=>key.id===id); if(item) clickKey(item); }} />
             <div className={`test-readout ${keyTestEnabled?'active':''} ${applyState.status}`}><span><i/>{keyTestEnabled ? pressedKeys.size ? `입력 감지 · ${[...pressedKeys].map(value=>`M[${value}]`).join(' ')}` : testSource==='keyboard' ? '브라우저 키 입력 대기 · VIA Matrix 보안 모드' : '실제 키를 눌러 매트릭스를 확인하세요' : '키 테스트 꺼짐'}</span><b>{applyState.message || (deviceState==='connected' ? `VIA ${deviceInfo?.protocol}` : 'USB-C 연결 필요')}</b></div>
           </div></div>
           {!consoleMode && <ActionRunner key={`${activeLayer.id}-${hardware.plate}-${hardware.mirrored}`} ref={actionRunnerRef} assignments={actionAssignments} testing={keyTestEnabled||applyState.status==='applying'} profile={`${config.profile} / ${activeLayer.name}`}/>}
@@ -570,8 +583,8 @@ export default function Home() {
 
         <aside id="key-inspector" className="inspector">
           <p className="eyebrow">SELECTED KEY</p>
-          <div className="selected-summary"><span>{draft.glyph}</span><div><strong>{draft.label}</strong><small>{protectedSelected?'WIRELESS SAFE · 변경 잠금':`Key ${String(selectedIndex+1).padStart(2,'0')} · Layer ${String(config.layers.indexOf(activeLayer)+1).padStart(2,'0')}`}</small></div></div>
-          {protectedSelected ? <div className="protected-key-note"><b>무선 연결 보호 키</b><p>{(draft.action==='LT(2,KC_HOME)'||selectedIndex===3)?'짧게 누르면 Home, 길게 누르면 제조사 Layer 2가 열립니다. 이 키를 보존해야 기존 Home + 1/2/3 페어링 조합을 계속 사용할 수 있습니다.':`${draft.label}는 LK-KINE 펌웨어의 ${draft.action} 키코드를 직접 실행합니다. 짧게 눌러 채널을 전환하고 3-5초 길게 눌러 해당 슬롯을 페어링하세요.`}</p><span>모든 프리셋과 장치 레이어에 자동 적용됩니다.</span></div> : consoleMode ? <><ConsoleBinding index={selectedIndex} bindings={bindings} onSet={updateConsole}/><p className="console-tip">변경 사항은 이 브라우저에 자동 저장됩니다. 미니앱 설정 파일을 다시 받아 실행 중인 창에 놓으세요. 키 동작만 바꿀 때는 USB로 다시 기록할 필요가 없습니다.</p></> : <>
+          <div className="selected-summary"><span>{draft.glyph}</span><div><strong>{draft.label}</strong><small>{protectedSelected?'WIRELESS SAFE · 변경 잠금':selectedIndex<3?'휠 옆 버튼 0'+(selectedIndex+1):`Key ${String(selectedIndex+1).padStart(2,'0')} · Layer ${String(config.layers.indexOf(activeLayer)+1).padStart(2,'0')}`}</small></div></div>
+          {protectedSelected ? <div className="protected-key-note"><b>무선 연결 보호 키</b><p>{(draft.action==='LT(2,KC_HOME)'||selectedIndex===3)?'짧게 누르면 Home, 길게 누르면 제조사 Layer 2가 열립니다. 이 키를 보존해야 기존 Home + 1/2/3 페어링 조합을 계속 사용할 수 있습니다.':`${draft.label}는 LK-KINE 펌웨어의 ${draft.action} 키코드를 직접 실행합니다. 짧게 눌러 채널을 전환하고 3-5초 길게 눌러 해당 슬롯을 페어링하세요.`}</p><span>모든 프리셋의 독립 4키에 적용됩니다. BT 전환은 단독으로 사용하세요. HOME/FN과 BT1을 함께 길게 누르면 공장 초기화될 수 있습니다.</span></div> : consoleMode ? <><ConsoleBinding index={selectedIndex} bindings={bindings} onSet={updateConsole}/><p className="console-tip">변경 사항은 이 브라우저에 자동 저장됩니다. 미니앱 설정 파일을 다시 받아 실행 중인 창에 놓으세요. 키 동작만 바꿀 때는 USB로 다시 기록할 필요가 없습니다.</p></> : <>
             {activeLayer.id === 'codex' && <div className="codex-key-note"><b>Windows · 활성 창에 키 입력</b><p>{draft.kind === 'keyboard' ? `${draft.settings?.shortcut ?? draft.action} — ${draft.prompt}` : '기본 단축키가 아닌 사용자 지정 액션입니다. 실행 모드의 연결 조건을 확인하세요.'}</p><small>직접 키 입력에는 사이트의 실행 전 확인·HUD 옵션이 개입하지 않습니다. 다른 앱에 포커스가 있으면 그 앱이 입력을 받습니다.</small></div>}
             <div className="field-pair"><div><label htmlFor="label">키 라벨</label><input id="label" value={draft.label} onChange={e => setDraft({...draft,label:e.target.value.toUpperCase().slice(0,10)})} /></div><div><label htmlFor="glyph">아이콘</label><input id="glyph" value={draft.glyph} onChange={e => setDraft({...draft,glyph:e.target.value.slice(0,3)})} /></div></div>
             <label>액션 유형</label>
@@ -612,7 +625,7 @@ export default function Home() {
             <li className={deviceInfo?'done':''}><b>02</b><div><strong>Raw HID 확인</strong><small>Usage 0xFF60 · 0x61 응답 검증</small></div></li>
             <li className={deviceInfo?'active':''}><b>03</b><div><strong>키 테스트</strong><small>실제 키를 눌러 화면의 M[row,col] 확인</small></div></li>
           </ol>
-          <aside className="protocol-note"><strong>안전 적용 방식</strong><p>프리셋은 기본 Layer 0에만 기록합니다. 적용 전 현재 키맵을 백업하고, Home/Fn과 제조사 Layer 2 조합키를 복구한 뒤 우측 RF/ST 영역의 BT1·BT2·BT3를 모든 레이어에 고정합니다. 기록 실패 시 기존 키맵 복원을 시도합니다.</p></aside>
+          <aside className="protocol-note"><strong>안전 적용 방식</strong><p>프리셋은 기본 Layer 0에만 기록합니다. 적용 전 현재 키맵을 백업하고, 독립 4키와 제조사 Layer 2 조합을 먼저 검증합니다. 휠 옆의 이전 BT 고정값만 상위 레이어에서 해제합니다. 기록 실패 시 기존 키맵 복원을 시도합니다.</p></aside>
           <footer><span>{deviceInfo?`VIA ${deviceInfo.protocol} · Key Test ready`:'Configuration stays local'}</span><button onClick={() => { setShowDevice(false); checkSync(); }} disabled={!deviceInfo}>키 테스트 시작</button></footer>
         </section>
       </div>}

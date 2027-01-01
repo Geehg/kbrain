@@ -98,11 +98,24 @@ export const LK_KINE_HOME_FN = {
 
 export const LK_KINE_WIRELESS_LAYER = 2;
 
-export const LK_KINE_BLUETOOTH_AUX = [
-  { address: '4,9' as MatrixAddress, label: 'BT1', action: 'MD_BLE1', keycode: LK_KINE_CUSTOM_KEYCODES.MD_BLE1 },
-  { address: '4,10' as MatrixAddress, label: 'BT2', action: 'MD_BLE2', keycode: LK_KINE_CUSTOM_KEYCODES.MD_BLE2 },
-  { address: '4,11' as MatrixAddress, label: 'BT3', action: 'MD_BLE3', keycode: LK_KINE_CUSTOM_KEYCODES.MD_BLE3 },
+export const LK_KINE_BLUETOOTH_STRIP = [
+  { address: '0,0' as MatrixAddress, label: 'BT1', action: 'MD_BLE1', keycode: LK_KINE_CUSTOM_KEYCODES.MD_BLE1 },
+  { address: '1,0' as MatrixAddress, label: 'BT2', action: 'MD_BLE2', keycode: LK_KINE_CUSTOM_KEYCODES.MD_BLE2 },
+  { address: '2,0' as MatrixAddress, label: 'BT3', action: 'MD_BLE3', keycode: LK_KINE_CUSTOM_KEYCODES.MD_BLE3 },
 ] as const;
+
+// Keep the original action numbers and Windows hotkeys. In landscape (90°)
+// the order from the wheel towards the window is 4,11 → 4,10 → 4,9.
+export const WHEEL_BUTTONS = [...LK_KINE_AUXILIARY].reverse();
+export function physicalSlots(cells: readonly PhysicalKey[]) {
+  return [
+    ...cells.map(({matrix,section},i)=>({
+      matrix, index:i<3?24+i:i, protected:section==='function',
+    })),
+    ...WHEEL_BUTTONS.map((matrix,index)=>({matrix,index,protected:false})),
+  ];
+}
+
 
 // Factory Home/Fn combinations from the official manual. Keeping these on
 // layer 2 means the original pairing path survives every AI PAD preset.
@@ -116,6 +129,24 @@ export const LK_KINE_FACTORY_WIRELESS_KEYS = [
   { address: '2,0' as MatrixAddress, label: 'BAT', keycode: LK_KINE_CUSTOM_KEYCODES.QK_BAT },
   { address: '0,0' as MatrixAddress, label: 'RESET', keycode: LK_KINE_CUSTOM_KEYCODES.U_EE_CLR },
 ] as const;
+
+export function protectedKineAssignments() {
+  return [
+    {layer:0,address:LK_KINE_HOME_FN.address,keycode:LK_KINE_HOME_FN.keycode,label:'HOME/FN'},
+    ...LK_KINE_FACTORY_WIRELESS_KEYS.map(control=>({layer:LK_KINE_WIRELESS_LAYER,...control})),
+    ...LK_KINE_BLUETOOTH_STRIP.map(control=>({layer:0,...control})),
+  ];
+}
+
+// Remove only the old preset's fixed BT assignments. Preserve custom upper layers.
+export function legacyButtonCleanup(layerCount:number, skipped:MatrixAddress[]) {
+  return Array.from({length:layerCount},(_,layer)=>LK_KINE_AUXILIARY.flatMap((address,i)=>
+    layer===0 && !skipped.includes(address)?[]:[{
+      layer,address,keycode:layer===0?0:1,label:'이전 BT 배정 확인',
+      onlyIf:LK_KINE_BLUETOOTH_STRIP[i].keycode,
+    }]
+  )).flat();
+}
 
 export const LK_KINE_PROFILE = {
   name: 'LK-KINE',
@@ -159,7 +190,7 @@ export const transformLkKineLayout = (plate: PlateId, mirrored: boolean, rotatio
   const base = LK_KINE_PLATES[plate].map((cell) => {
     const width = cell.width ?? 1;
     const height = cell.height ?? 1;
-    return { ...cell, width, height, col: mirrored && plate !== 'D' ? 6 - cell.col - width : cell.col };
+    return { ...cell, width, height, col: cell.section==='plate' && mirrored && plate !== 'D' ? 6 - cell.col - width : cell.col };
   });
   const cells = base.map((cell) => {
     if (rotation === 90) return { ...cell, col: 9 - cell.row - cell.height, row: cell.col, width: cell.height, height: cell.width };

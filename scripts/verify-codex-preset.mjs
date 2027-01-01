@@ -16,7 +16,7 @@ async function moduleUrl(name) {
 }
 const { createCodexKeys, WHEEL_MODES, normalizeWheelMode } = await import(await moduleUrl('codex-preset'));
 const { parseShortcut, deviceKeycode } = await import(await moduleUrl('deck-actions'));
-const { transformLkKineLayout } = await import(await moduleUrl('lk-kine-profile'));
+const { transformLkKineLayout, physicalSlots, protectedKineAssignments, legacyButtonCleanup } = await import(await moduleUrl('lk-kine-profile'));
 const { applyDevicePreset } = await import(await moduleUrl('apply-device-preset'));
 const { ViaWebHidClient } = await import(await moduleUrl('via-webhid'));
 const keys = createCodexKeys();
@@ -38,6 +38,12 @@ assert.equal(normalizeWheelMode('__proto__'), 'keep');
 for (const plate of ['A','B','C','D']) for (const mirror of [false,true]) for (const rotation of [0,90,180,270]) {
   const layout = transformLkKineLayout(plate, mirror, rotation);
   assert.equal(layout.cells[3].matrix, '3,0');
+  const slots=physicalSlots(layout.cells);
+  assert.deepEqual(slots.filter(s=>s.protected).map(s=>s.matrix),['0,0','1,0','2,0','3,0']);
+  assert.equal(slots.length,new Set(slots.map(s=>s.index)).size);
+  assert.deepEqual(slots.slice(-3).map(s=>[s.matrix,defaultBindings[s.index]]),[['4,11','codex'],['4,10','claude'],['4,9','auto']]);
+  if(rotation===90) assert.deepEqual(layout.cells.slice(0,4).map(s=>[s.col,s.row]),[[7,1],[7,2],[7,3],[7,4]]);
+  assert.equal(slots.filter(s=>!s.protected).length,plate==='D'?23:20);
   assert.equal(layout.cells.length, plate === 'D' ? 24 : 21);
   layout.cells.forEach((cell, index) => assert.notEqual(deviceKeycode(keys[index], index), null));
   layout.cells.forEach((cell,i)=>{if(i!==3) assert.equal(deviceKeycode(consoleMap[i],i),parseShortcut(consoleSignal(i)))});
@@ -45,6 +51,41 @@ for (const plate of ['A','B','C','D']) for (const mirror of [false,true]) for (c
 for (const mode of Object.values(WHEEL_MODES)) if (mode.cw) {
   assert.notEqual(parseShortcut(mode.cw), null); assert.notEqual(parseShortcut(mode.ccw), null);
 }
+// Upgrade an existing preset, preserving unrelated upper-layer assignments.
+const memory=new Map();
+for(let layer=0;layer<4;layer++)for(let i=0;i<3;i++)memory.set(layer+'/4,'+(9+i),0x7e01+i);
+memory.set('1/4,10',0x2c);
+const read=(layer,address)=>memory.get(layer+'/'+address)??0;
+const writesTo=[];
+const sim={getKeycode:read,setKeycode:(layer,address,code)=>{writesTo.push(layer+'/'+address);memory.set(layer+'/'+address,code)}};
+const special=physicalSlots(transformLkKineLayout('A',false,90).cells).slice(-3).map(({index,matrix})=>({
+  layer:0,address:matrix,keycode:deviceKeycode(consoleMap[index],index),label:defaultBindings[index],
+}));
+const plan=[...protectedKineAssignments(),...special,...legacyButtonCleanup(4,[])];
+assert.equal(new Set(plan.map(k=>k.layer+'/'+k.address)).size,plan.length);
+const before=new Map(memory);
+await applyDevicePreset(sim,plan,[],()=>{});
+for(let i=0;i<3;i++){
+  assert.equal(read(0,i+',0'),0x7e01+i);
+  assert.equal(read(2,i+',6'),0x7e01+i);
+  assert.equal(read(0,'4,'+(11-i)),0x0568+i);
+  assert.equal(read(2,'4,'+(9+i)),1);
+  assert.ok(writesTo.indexOf('0/'+i+',0')<writesTo.indexOf('0/4,11'));
+}
+assert.equal(read(0,'3,0'),0x424a);
+assert.equal(read(2,'0,4'),0x7e00);
+assert.equal(read(2,'1,4'),0x7e04);
+assert.equal(read(1,'4,10'),0x2c);
+memory.clear();before.forEach((v,k)=>memory.set(k,v));
+await assert.rejects(applyDevicePreset({...sim,setKeycode:(l,a,v)=>{
+  sim.setKeycode(l,a,v);
+  if(l===2&&a==='4,9'&&v===1)throw Error('write failure');
+}},plan,[],()=>{}),/복원했습니다/);
+for(const {layer,address} of plan)assert.equal(read(layer,address),before.get(layer+'/'+address)??0);
+await applyDevicePreset(sim,legacyButtonCleanup(4,['4,10']),[],()=>{});
+assert.equal(read(0,'4,10'),0);
+assert.equal(read(0,'4,11'),0x7e03);
+console.log('PASS: BT strip, protected Fn, wheel buttons, migration and rollback');
 const assignments = [{ layer:0, address:'0,0', keycode:123, label:'test' }];
 const encoder = [{ layer:0, clockwise:false, keycode:456 }];
 let keyValue = 10, wheelValue = 20, writes = 0, failRead = true, failVerify = false;

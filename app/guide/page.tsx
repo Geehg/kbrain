@@ -50,7 +50,7 @@ export default function GuidePage() {
 
         <article className="guide-content">
           <section id="device" className="guide-section">
-            <div className="section-number">01</div><div className="section-copy"><p className="guide-eyebrow">HARDWARE MAP</p><h2>장치를 한눈에 보기</h2><p>설명서의 기본 숫자패드 도면을 그대로 읽을 수 있게 재구성했습니다. 핵심은 오른쪽 위 <kbd>Home</kbd> 키입니다. 짧게 누르면 Home, 길게 누른 상태에서는 Fn으로 동작합니다.</p><HardwareMap/><aside className="diagram-note"><b>VIA JSON에서 확인한 입력 구조</b><p>메인 플레이트 외에 오른쪽 RF/ST 영역의 보조키 3개는 matrix <code>4,9</code> · <code>4,10</code> · <code>4,11</code>, 롤러는 encoder <code>e0</code>입니다. AI PAD는 이 세 키를 모든 프리셋에서 <code>BT1</code> · <code>BT2</code> · <code>BT3</code>로 보호합니다.</p></aside></div>
+            <div className="section-number">01</div><div className="section-copy"><p className="guide-eyebrow">HARDWARE MAP</p><h2>장치를 한눈에 보기</h2><p>설명서의 기본 숫자패드 도면을 그대로 읽을 수 있게 재구성했습니다. 핵심은 오른쪽 위 <kbd>Home</kbd> 키입니다. 짧게 누르면 Home, 길게 누른 상태에서는 Fn으로 동작합니다.</p><HardwareMap/><aside className="diagram-note"><b>VIA JSON에서 확인한 입력 구조</b><p>메인 플레이트 외에 오른쪽 RF/ST 영역의 보조키 3개는 matrix <code>4,9</code> · <code>4,10</code> · <code>4,11</code>, 롤러는 encoder <code>e0</code>입니다. 가로 90°에서 휠 쪽부터 <code>4,11</code> · <code>4,10</code> · <code>4,9</code> 순서입니다. 프리셋마다 세 버튼의 동작을 편집할 수 있습니다.</p></aside></div>
           </section>
 
           <section id="start" className="guide-section">
@@ -66,9 +66,9 @@ export default function GuidePage() {
           <section id="connect" className="guide-section">
             <div className="section-number">03</div><div className="section-copy"><p className="guide-eyebrow">CONNECTION</p><h2>화면을 따라 연결하기</h2><p>연결 방식을 선택하면 눌러야 할 키와 확인해야 할 표시등이 순서대로 강조됩니다. 단계 목록을 직접 눌러 원하는 부분만 다시 볼 수도 있습니다.</p><PairingCoach/><div className="connection-cards">
               <article><span className="mode-dot red"/><b>USB-C 유선</b><em>설정 권장</em><p>케이블을 연결하면 자동으로 유선 모드가 됩니다. 표시등은 빨간색입니다. VIA 설정과 펌웨어 업데이트는 유선 모드에서 진행합니다.</p></article>
-              <article><span className="mode-dot blue"/><b>Bluetooth</b><em>보호 슬롯 3개</em><p>케이블을 분리하고 후면 전원을 켭니다. 우측 <kbd>BT1/2/3</kbd>을 3-5초 눌러 빠른 점멸을 확인하세요. 반응이 없으면 보호된 기본 조합 <kbd>Home(Fn)</kbd> + <kbd>1/2/3</kbd>을 사용합니다.</p></article>
+              <article><span className="mode-dot blue"/><b>Bluetooth</b><em>보호 슬롯 3개</em><p>케이블을 분리하고 후면 전원을 켭니다. 새 프리셋 적용 후 독립 4키의 <kbd>BT1/2/3</kbd>을 3-5초 눌러 빠른 점멸을 확인하세요. 반응이 없으면 보호된 기본 조합 <kbd>Home(Fn)</kbd> + <kbd>1/2/3</kbd>을 사용합니다.</p></article>
               <article><span className="mode-dot green"/><b>2.4GHz</b><em>동글</em><p>짧게 <kbd>Home(Fn)</kbd> + <kbd>4</kbd>를 눌러 전환하고 동글을 꽂습니다. 재페어링은 3-5초 길게 누른 뒤 빠른 점멸이 시작된 다음 동글을 연결합니다.</p></article>
-            </div><aside className="callout"><b>프리셋 적용 후에도 두 경로를 보존합니다</b><p>우측 RF/ST 영역의 BT1·BT2·BT3는 제조사 커스텀 키코드 <code>MD_BLE1/2/3</code>를 직접 실행합니다. 동시에 오른쪽 위 Home 키의 <code>LT(2,KC_HOME)</code>과 Layer 2의 번호키 조합을 복구하므로, 기본 설명서 방식도 사라지지 않습니다.</p><code>BT1 / BT2 / BT3 · Home(Fn) + 1 / 2 / 3</code></aside></div>
+            </div><aside className="callout"><b>프리셋 적용 후에도 두 경로를 보존합니다</b><p>가로 90°의 오른쪽 열은 위부터, 세로 0°의 위쪽 줄은 왼쪽부터 BT1·BT2·BT3·HOME/FN입니다. BT 키는 제조사 커스텀 키코드 <code>MD_BLE1/2/3</code>를 직접 실행합니다. Home 키의 <code>LT(2,KC_HOME)</code>과 Layer 2의 번호키 조합을 복구하므로, 기본 설명서 방식도 사라지지 않습니다.</p><code>BT1 / BT2 / BT3 · Home(Fn) + 1 / 2 / 3</code><p>채널 전환은 짧게, 새 페어링은 3–5초 누르세요. <b>BT 키를 누를 때 HOME/FN을 함께 누르지 마세요.</b> HOME/FN과 BT1 위치(출고 시 Print)를 함께 길게 누르면 공장 초기화가 될 수 있습니다. 기존 사용자는 USB로 새 프리셋을 다시 적용해야 위치가 바뀝니다.</p></aside></div>
           </section>
 
           <section id="keys" className="guide-section">
@@ -110,7 +110,7 @@ export default function GuidePage() {
               <p>구현 경로는 <b>앱의 작업 이벤트 → Windows 연동 프로그램 → USB LED 제어</b>입니다. 먼저 기존 조명을 읽어 백업하고, 일시적인 색 변경과 원상 복구를 검증해야 합니다. 이후 알림마다 저장 메모리를 다시 쓰지 않고 표시만 바꾸는 방식으로 확장합니다. Bluetooth 키 입력이 작동하더라도 같은 LED 설정 통신이 가능한 것은 아닙니다.</p>
               <h3>앱마다 받을 수 있는 알림이 다릅니다</h3><p>Codex의 공식 notify 설정은 현재 agent-turn-complete 이벤트를 제공합니다. 이는 응답 차례의 종료이며 요청한 모든 작업의 성공을 보증하지 않습니다. 이 설정 하나로 질문·승인·사용량 소진까지 모두 구분할 수는 없습니다. 지금 사용하는 Codex 데스크톱과 이 사이트 사이에도 자동 알림 연결은 없습니다.</p>
               <p>Claude Code는 Stop, StopFailure, Notification 등의 훅을 제공합니다. 지원되는 이벤트를 분류해 연동할 수 있지만, 질문 대기와 승인 요청은 사용하는 버전과 이벤트 종류를 확인해야 합니다. 일반 웹사이트나 Photoshop 작업은 해당 서비스의 웹훅·플러그인·API 등 별도 이벤트 출처가 필요합니다. 사이트 탭만 열어 두어서는 다른 앱의 완료 상태를 알 수 없습니다.</p>
-              <aside className="callout"><b>현재 제공 범위</b><p>영상 기반 3D 조명과 수동 알림 미리보기까지 구현되어 있습니다. 실제 LED 쓰기, Windows 상주 연동 프로그램, 앱별 이벤트 연결은 아직 제공하지 않습니다. 기존에 받는 AutoHotkey 실행 파일도 LED 알림 기능은 포함하지 않습니다.</p></aside>
+              <aside className="callout"><b>현재 제공 범위</b><p>영상 기반 3D 조명과 수동 알림 미리보기까지 구현되어 있습니다. Windows 미니앱은 작업 상태를 자체 창에 표시합니다. 기기의 LED를 직접 변경하지 않습니다. 기존에 받는 AutoHotkey 실행 파일도 LED 알림 기능은 포함하지 않습니다.</p></aside>
               <div className="resource-row"><a href="https://learn.chatgpt.com/docs/config-file/config-advanced#notifications" target="_blank" rel="noreferrer">OpenAI 공식 알림 문서 ↗</a><a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noreferrer">Claude Code 훅 ↗</a><a href="https://github.com/qmk/qmk_firmware/blob/master/quantum/via.c" target="_blank" rel="noreferrer">QMK/VIA 조명 통신 ↗</a></div>
             </div>
           </section>
@@ -126,6 +126,13 @@ export default function GuidePage() {
                 <div><b>2</b><span><strong>사이트에서 AI CONSOLE 선택</strong><small>기존 설정을 내보내고 USB로 연결한 다음 배열을 확인하고 ‘프리셋을 기기에 적용’을 누르세요. Layer 0에 전용 신호를 기록합니다. HOME/FN과 BT 1–3은 보호됩니다. E0 읽기가 실패하면 휠 기록을 해제하고 다시 시도하세요.</small></span></div>
                 <div><b>3</b><span><strong>설정 → 신호 테스트</strong><small>키를 누르고 휠을 돌려 미니앱 상단에 번호와 동작이 뜨는지 확인하세요. 테스트를 끄고 SLOT 1로 전환해 보세요. Bluetooth에서도 같은 신호를 사용합니다. 다른 PC에서는 그 PC에도 미니앱이 필요합니다.</small></span></div>
                 <div><b>4</b><span><strong>자주 쓰는 동작 바꾸기</strong><small>사이트에서 키를 클릭하거나 휠 편집을 열어 동작을 고르세요. ‘미니앱 설정 받기’로 저장한 nova-console.json을 미니앱 창에 끌어 놓고 확인하세요. 처음 기본값을 쓸 때는 생략하세요. 설정은 이 PC에 저장되며 실시간 동기화되지 않습니다.</small></span></div>
+              </div>
+              <h3>휠 옆 세 버튼을 한 번에 바꾸기</h3>
+              <p>AI CONSOLE의 ‘휠 옆 버튼’에서 아래 구성을 고르거나 버튼별로 편집하세요. 새 배열을 USB로 한 번 적용한 뒤에는 변경한 미니앱 설정 JSON만 미니앱 창에 놓으면 됩니다. 기존 미니앱도 그대로 쓸 수 있습니다.</p>
+              <div className="combo-grid">
+                <Combo keys={['AI 전환']} title="CODEX · CLAUDE · AUTO" copy="휠 옆부터 Codex 고정, Claude 터미널 고정, 최근 연결 창 따라가기입니다."/>
+                <Combo keys={['자료 수집']} title="COLLECT · UNDO · BUNDLE" copy="클립보드 담기, 마지막 자료 제거, 묶음 복사 순서입니다."/>
+                <Combo keys={['작업 확인']} title="CHECK · REVIEW · FIND" copy="응답 대기 확인, 변경 검토, 검색 순서입니다. Claude에서는 할 일, 상세 기록, 입력 기록을 엽니다."/>
               </div>
               <h3>기본 키와 휠</h3>
               <p>CODEX와 CLAUDE는 대상을 고정합니다. AUTO는 마지막으로 활성화한 연결 창을 따릅니다. 단축키를 보낼 때 해당 창이 앞으로 옵니다. SLOT 1–6은 Codex 최근 대화 순서 또는 터미널 탭 순서입니다. 휠은 이전·다음으로 이동하며 앱의 탭 전환 설정에 따라 순서가 달라집니다.</p>
@@ -143,7 +150,7 @@ export default function GuidePage() {
             <div className="section-number">GPT</div><div className="section-copy"><p className="guide-eyebrow">CODEX DESKTOP · WINDOWS</p><h2>구체적인 Codex 작업 도구로 사용하기</h2>
               <p>「GPT CODEX」는 기존 AI AGENTS와 별도로 추가한 Windows 데스크톱용 프리셋입니다. 작업 전환과 편집 도구를 직접 키 입력으로 실행하며 기본 구성에는 별도 프로그램이나 API 키가 필요 없습니다. ChatGPT 웹이나 Codex CLI용 키맵은 아닙니다.</p>
               <div className="step-list"><div><b>1</b><span><strong>GPT CODEX 선택 후 USB로 적용</strong><small>화면에서 키와 E0 휠을 확인하고 「프리셋을 기기에 적용」을 누르세요. 사이트의 프리셋 선택은 미리보기이며, 적용해야 기기 Layer 0가 교체됩니다.</small></span></div><div><b>2</b><span><strong>Windows Codex 창에서 확인</strong><small>NEW → COMMAND → 최근 작업 → REVIEW 순서로 확인하세요. 설치 버전의 설정 → Keyboard Shortcuts와 다르면 키의 Windows 단축키를 수정하고 다시 적용하세요.</small></span></div><div><b>3</b><span><strong>무선으로 사용</strong><small>BT1/2/3으로 Windows에 연결하면 저장된 단축키를 전달합니다. 사이트는 닫아도 됩니다. Fn과 BT 보호 키는 다른 프리셋과 동일하게 유지됩니다.</small></span></div></div>
-              <h3>각 키가 실제로 하는 일</h3><p>Plate A·B·C는 아래 첫 21개 위치를 사용하며 Home/Fn을 제외한 20개가 설정 키입니다. Plate D에는 마지막 3개가 추가됩니다. 가로·세로 회전은 표시 방향만 바꾸며 해당 키의 매트릭스 주소는 유지합니다.</p>
+              <h3>각 키가 실제로 하는 일</h3><p>Plate A·B·C는 아래 첫 세 동작을 휠 옆에 배치하며, HOME/FN 다음 17개를 메인 키에 배치합니다. 독립 4키에는 BT1·BT2·BT3·HOME/FN이 고정됩니다. Plate D에는 마지막 3개가 추가됩니다. 가로·세로 회전은 표시 방향만 바꾸며 해당 키의 매트릭스 주소는 유지합니다.</p>
               <div className="combo-grid">{CODEX_BINDINGS.map(([label, shortcut, description]) => <Combo key={label} keys={[shortcut]} title={label} copy={description}/>)}</div>
               <h3>휠 E0 · 양방향 설정</h3><p>기본은 이전 / 다음 작업·탭 전환입니다. 글자 크기 또는 PageUp/PageDown으로 바꿀 수 있습니다. 시계·반시계는 기기 기준이며 화면 회전으로 뒤집지 않습니다. VIA의 엔코더 읽기·쓰기 명령을 지원하는 펌웨어에서만 기록하고 다시 읽어 검증합니다. 지원 확인이 실패하면 키를 포함해 기록 전에 중단합니다. 이때 「기기 휠 설정 유지」로 바꾸고 키만 적용하세요.</p>
               <aside className="callout"><b>실제 입력과 자동화의 경계</b><p>RECENT 1–6은 최근 작업 순서이지 고정된 에이전트 여섯 개가 아닙니다. MODEL은 선택 메뉴, REVIEW는 리뷰 화면, TERMINAL은 패널을 엽니다. 자동 승인·코드 실행·모델 변경·작업 완료 감지는 하지 않습니다. 휠 누름 입력은 별도 스위치가 확인되지 않아 할당하지 않았습니다. 연결 상태 LED와 AI 작업 알림 LED도 별개이며 현재 물리 LED 자동 연동은 제공하지 않습니다.</p></aside>
@@ -160,7 +167,7 @@ export default function GuidePage() {
               <h3>오른쪽 위 Home/Fn 키 변경</h3><p>이 키는 레이어 탭 기능이 포함된 <code>LT(2,KC_HOME)</code>입니다. 전체 코드를 일반 키로 바꾸면 Fn 조합이 사라집니다. 짧게 누르는 기능만 Enter로 바꾸려면 Any에서 두 번째 값만 바꿔 <code>LT(2,KC_ENT)</code>처럼 유지합니다.</p>
               <h3>로고 표시등 세부 설정</h3><p>유선 모드에서 Configure → Lighting → logo로 이동합니다. 밝기는 <code>0-200</code>, 효과 속도는 <code>0-4</code>이며, Effect는 <code>none</code> · <code>wave</code> · <code>fixed wave</code> · <code>spectrum</code> · <code>breathe</code> · <code>light</code> · <code>shutdown</code>을 지원합니다. 단색은 <code>light</code>를 선택한 뒤 Color에서 지정하세요.</p>
               <h3>무선·배터리·절전 키코드</h3><p>VIA의 Custom 항목에는 <code>MD_BLE1/2/3</code>, <code>MD_24G</code>, <code>MD_USB</code>, <code>QK_BAT</code>, <code>QMK_SLEEP</code>가 정의돼 있습니다. Fn 레이어에서 해당 코드를 교체할 때는 먼저 현재 키맵을 백업하세요.</p>
-              <h3>AI PAD 프리셋의 무선 보호 규칙</h3><p><b>프리셋을 기기에 적용</b>하면 선택한 프리셋은 기본 Layer 0에 기록되고, 제조사 무선 Layer 2는 별도로 복구됩니다. 오른쪽 위 Home/Fn, Fn+1/2/3 Bluetooth, Fn+4 2.4GHz, Fn+5 USB, 배터리·절전·초기화 조합과 우측 BT1/2/3 키를 함께 읽어 검증합니다. 적용 도중 오류가 나면 시작 전에 읽어 둔 키맵으로 되돌리기를 시도합니다.</p>
+              <h3>AI PAD 프리셋의 무선 보호 규칙</h3><p><b>프리셋을 기기에 적용</b>하면 선택한 프리셋은 기본 Layer 0에 기록되고, 제조사 무선 Layer 2는 별도로 복구됩니다. 독립 4키의 Home/Fn, Fn+1/2/3 Bluetooth, Fn+4 2.4GHz, Fn+5 USB, 배터리·절전·초기화 조합과 독립 BT1/2/3 키를 함께 읽어 검증합니다. 적용 도중 오류가 나면 시작 전에 읽어 둔 키맵으로 되돌리기를 시도합니다.</p>
               <div className="resource-row"><a href="https://www.usevia.app/" target="_blank" rel="noreferrer">VIA 실행 ↗</a><a href="https://cloud.luminkey.cn/" target="_blank" rel="noreferrer">LUMINKEY 자료실 ↗</a><a href="https://docs.qmk.fm/keycodes" target="_blank" rel="noreferrer">QMK 키코드 ↗</a></div>
             </div>
           </section>

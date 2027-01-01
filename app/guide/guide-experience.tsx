@@ -28,7 +28,7 @@ const modeInfo:Record<Mode,{label:string;color:string;steps:{title:string;copy:s
   ]},
   bluetooth:{ label:'Bluetooth', color:'blue', steps:[
     {title:'케이블을 빼고 후면 전원을 켜세요',copy:'뒷면 전원 스위치를 ON으로 옮깁니다. 최초 연결 시 빠른 점멸은 정상입니다.'},
-    {title:'우측 BT 슬롯 키를 길게 누르세요',copy:'AI PAD 프리셋 적용 후 우측 RF/ST 영역의 BT1·BT2·BT3 중 원하는 슬롯을 3-5초 유지합니다.',keys:['bt-slot']},
+    {title:'독립 4키 중 BT 슬롯을 길게 누르세요',copy:'새 프리셋 적용 후 세로 상단 왼쪽부터, 가로 90° 오른쪽 위부터 BT1·BT2·BT3입니다. Home을 누르지 말고 원하는 슬롯만 3–5초 누르세요.',keys:['bt-slot']},
     {title:'빠른 점멸을 기다리세요',copy:'표시등이 빠르게 깜빡이면 페어링 검색 준비가 완료된 것입니다.',signal:'blue'},
     {title:'컴퓨터에서 장치를 선택하세요',copy:'Bluetooth 목록에서 LK-KINE-BT1/2/3 중 선택한 슬롯과 같은 이름을 연결합니다.',signal:'blue'},
     {title:'반응이 없으면 기본 조합을 사용하세요',copy:'Home을 누른 채 같은 번호 1·2·3을 3-5초 유지합니다. 이 제조사 조합도 프리셋 적용 시 함께 복구됩니다.',keys:['home','slot']},
@@ -41,17 +41,18 @@ const modeInfo:Record<Mode,{label:string;color:string;steps:{title:string;copy:s
   ]},
 };
 
-function KeypadDiagram({ activeKeys=[], signal='off', compact=false }:{ activeKeys?:string[]; signal?:string; compact?:boolean }) {
-  return <div className={`nk-device ${compact?'compact':''}`} aria-label="NOVA KINE 기본 키 배열 도면">
+function KeypadDiagram({ activeKeys=[], signal='off', compact=false, preset=false }:{ activeKeys?:string[]; signal?:string; compact?:boolean; preset?:boolean }) {
+  return <div className={`nk-device ${compact?'compact':''}`} aria-label={preset?'NOVA KINE 프리셋 페어링 위치':'NOVA KINE 기본 키 배열 도면'}>
     <div className="nk-keybed">
-      {keypadKeys.map(key=>{
+      {keypadKeys.map((key,i)=>{
+        const bt = preset && i<3 ? 'bt'+(i+1) : '';
         const style = { gridColumn:`${key.col} / span ${key.width??1}`, gridRow:`${key.row} / span ${key.height??1}` } as CSSProperties;
-        return <span key={key.id} style={style} className={`nk-key ${activeKeys.includes(key.id)?'is-active':''} ${key.id==='home'?'fn-key':''}`}><b>{key.label}</b>{key.sub&&<small>{key.sub}</small>}</span>;
+        return <span key={key.id} style={style} className={`nk-key ${activeKeys.includes(bt||key.id)?'is-active':''} ${key.id==='home'?'fn-key':''}`}><b>{bt?bt.toUpperCase():key.label}</b>{key.sub&&<small>{key.sub}</small>}</span>;
       })}
     </div>
     <div className="nk-side-module">
       <div className="nk-screen"><small>NOVA</small><b>KINE</b></div>
-      {['bt1','bt2','bt3'].map((id,index)=><span key={id} className={`nk-side-key ${activeKeys.includes(id)?'is-active':''}`}><b>BT{index+1}</b></span>)}
+      {[3,2,1].map(n=><span key={n} className="nk-side-key"><b>{preset?'A'+n:'–'}</b></span>)}
       <div className="nk-roller"><i/></div>
       <div className="nk-indicators" aria-label="왼쪽 Num Lock, 오른쪽 연결 표시등"><i className="off"/><i className={signal}/></div>
     </div>
@@ -73,7 +74,7 @@ export function HardwareMap() {
     ['03','숫자 1·2·3','Bluetooth 슬롯 1·2·3 페어링'],
     ['04','숫자 4·5','2.4GHz 모드 · USB 모드 전환'],
     ['05','표시등','연결 모드, 페어링, 배터리 상태 안내'],
-    ['06','RF/ST 보조키 3개','BT1·BT2·BT3를 모든 프리셋에서 보호'],
+    ['06','휠 옆 버튼 3개','휠에 가까운 키부터 01·02·03 순서로 직접 지정'],
   ];
   return <div className="hardware-map">
     <div className="hardware-stage"><KeypadDiagram activeKeys={['print','home','1','2','3','4','5']} signal="blue"/></div>
@@ -102,7 +103,7 @@ export function PairingCoach() {
     </div>
     {mode==='bluetooth'&&<div className="slot-picker"><span>연결할 Bluetooth 슬롯</span>{['1','2','3'].map(id=><button key={id} className={slot===id?'active':''} onClick={()=>chooseSlot(id)}>BT {id}</button>)}</div>}
     <div className="pairing-stage">
-      <div className="pairing-visual"><KeypadDiagram activeKeys={activeKeys} signal={current.signal??'off'} compact/><div className="motion-caption"><span>{String(step+1).padStart(2,'0')}</span><div key={`${mode}-${slot}-${step}`}><b>{current.title}</b><p>{current.copy}</p></div></div></div>
+      <div className="pairing-visual"><KeypadDiagram preset={mode==='bluetooth'} activeKeys={activeKeys} signal={current.signal??'off'} compact/><div className="motion-caption"><span>{String(step+1).padStart(2,'0')}</span><div key={`${mode}-${slot}-${step}`}><b>{current.title}</b><p>{current.copy}</p></div></div></div>
       <ol className="pairing-steps">{info.steps.map((item,index)=><li key={item.title} className={index===step?'active':index<step?'done':''}><button onClick={()=>{setStep(index);setPlaying(false)}}><span>{index<step?'✓':index+1}</span><div><b>{item.title}</b><small>{item.copy}</small></div></button></li>)}</ol>
     </div>
     <div className="coach-controls"><button onClick={()=>setPlaying(value=>!value)}>{playing?'Ⅱ 자동 안내 멈춤':'▶ 자동 안내 계속'}</button><div aria-hidden="true"><i style={{width:`${((step+1)/info.steps.length)*100}%`}}/></div><span>{step+1} / {info.steps.length}</span></div>
@@ -119,7 +120,7 @@ export function PlateExplorer() {
   return <div className="plate-explorer">
     <div className="plate-toolbar"><div>{(['A','B','C','D'] as PlateId[]).map(id=><button key={id} className={plate===id?'active':''} onClick={()=>setPlate(id)}>PLATE {id}</button>)}</div><div><button disabled={plate==='D'} className={mirrored?'active':''} onClick={()=>setMirrored(value=>!value)}>↔ 좌우 미러</button><button className={rotation===90?'active':''} onClick={()=>setRotation(value=>value===0?90:0)}>↻ {rotation===0?'세로':'가로'}</button></div></div>
     <div className="plate-workbench">
-      <div className={`plate-blueprint ${rotation===90?'landscape':''}`} style={{gridTemplateColumns:layout.gridTemplateColumns,gridTemplateRows:layout.gridTemplateRows}}>{layout.cells.map(cell=><i key={cell.id} style={{gridColumn:`${cell.col} / span ${cell.width}`,gridRow:`${cell.row} / span ${cell.height}`}}><span>{cell.width>1||cell.height>1?'2U':'1U'}</span></i>)}</div>
+      <div className={`plate-blueprint ${rotation===90?'landscape':''}`} style={{gridTemplateColumns:layout.gridTemplateColumns,gridTemplateRows:layout.gridTemplateRows}}>{layout.cells.map((cell,i)=><i key={cell.id} style={{gridColumn:`${cell.col} / span ${cell.width}`,gridRow:`${cell.row} / span ${cell.height}`}}><span>{cell.section==='function'?['BT1','BT2','BT3','FN'][i]:cell.width>1||cell.height>1?'2U':'1U'}</span></i>)}</div>
       <div className="plate-detail"><p>PLATE {plate} · {mirrored&&plate!=='D'?'MIRRORED · ':''}{rotation===90?'LANDSCAPE':'PORTRAIT'}</p><h3>{descriptions[plate]}</h3><ul><li><b>{layout.cells.length}</b> 물리 키</li><li><b>{layout.cells.filter(cell=>cell.width>1||cell.height>1).length}</b> 2U 키</li><li><b>{rotation===90?'가로형':'세로형'}</b> 장치 방향</li></ul><small>상단 4키 스트립과 하단 교체 플레이트 사이의 간격까지 VIA 도면대로 표시합니다. 회전해도 매트릭스 주소는 유지됩니다.</small></div>
     </div>
   </div>;

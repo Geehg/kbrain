@@ -3,7 +3,7 @@ import './console.css';
 
 export function ConsoleBinding({index,bindings,onSet}:{index:number;bindings:string[];onSet:(index:number,id:string)=>void}){
   const a=bindings[index];
-  const name=index===24?'휠 반시계':index===25?'휠 시계':'키 '+(index+1);
+  const name=index===24?'휠 반시계':index===25?'휠 시계':index<3?'휠 옆 버튼 0'+(index+1):'키 '+(index+1);
   return <div className="console-binding">
     <label htmlFor={'console-'+index}>{name} · {consoleSignal(index)}</label>
     <select id={'console-'+index} value={a} onChange={e=>onSet(index,e.target.value)}>
@@ -21,9 +21,9 @@ export function ConsolePanel({bindings,onSet}:{bindings:string[];onSet:(index:nu
   return <section className="console-panel" aria-label="Windows 미니앱">
     <span>WINDOWS x64 · NOVA KINE</span>
     <h2>Codex와 Claude Code를 한 키패드로</h2>
-    <p>앱을 열고 두 창을 지정하세요. 1–6번은 Codex의 최근 대화 또는 Windows Terminal 탭으로 이동합니다.</p>
+    <p>앱을 열고 두 창을 지정하세요. SLOT 1–6은 Codex의 최근 대화 또는 Windows Terminal 탭으로 이동합니다.</p>
     <div className="console-links"><a href="/nova-console-win-x64.zip" download>Windows 미니앱 받기</a><button type="button" onClick={download}>미니앱 설정 받기</button><a href="/guide#miniapp">처음 연결하기</a></div>
-    <ol><li>압축을 풀고 <b>NovaConsole.exe</b>를 실행하세요. 서명되지 않은 휴대용 앱입니다.</li><li>처음 한 번 USB로 아래 <b>프리셋을 기기에 적용</b>하세요. 이후 Bluetooth로도 사용할 수 있습니다.</li><li>키를 바꾸면 <b>미니앱 설정 받기</b>로 저장한 JSON을 앱 창에 놓으세요. 기본값은 이미 들어 있습니다.</li></ol>
+    <ol><li>압축을 풀고 <b>NovaConsole.exe</b>를 실행하세요. 서명되지 않은 휴대용 앱입니다.</li><li>구버전 사용자도 USB 연결 후 아래 <b>프리셋을 기기에 적용</b>하세요. 이후 Bluetooth로도 사용할 수 있습니다.</li><li>키를 바꾸면 <b>미니앱 설정 받기</b>로 저장한 JSON을 앱 창에 놓으세요. 기본값은 이미 들어 있습니다.</li></ol>
     <details><summary>휠 동작 편집 · {actions[bindings[24]][0]} / {actions[bindings[25]][0]}</summary>
       {[24,25].map(i=><ConsoleBinding key={i} index={i} bindings={bindings} onSet={onSet}/>)}
     </details>
