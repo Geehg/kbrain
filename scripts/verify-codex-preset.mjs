@@ -6,7 +6,9 @@ async function moduleUrl(name) {
   if (cache.has(name)) return cache.get(name);
   let code = ts.transpileModule(await readFile(new URL(`../app/${name}.ts`, import.meta.url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
   for (const [, spec] of [...code.matchAll(/from ['"]([^'"]+)['"]/g)]) {
-    const url = await moduleUrl(spec.slice(2));
+    const url = spec==='../windows/default.json'
+      ? 'data:text/javascript;base64,'+Buffer.from('export default '+await readFile(new URL(spec,import.meta.url),'utf8')).toString('base64')
+      : await moduleUrl(spec.slice(2));
     code = code.replace(`from '${spec}'`, `from '${url}'`).replace(`from "${spec}"`, `from "${url}"`);
   }
   const url = `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
@@ -18,6 +20,19 @@ const { transformLkKineLayout } = await import(await moduleUrl('lk-kine-profile'
 const { applyDevicePreset } = await import(await moduleUrl('apply-device-preset'));
 const { ViaWebHidClient } = await import(await moduleUrl('via-webhid'));
 const keys = createCodexKeys();
+const {consoleKeys,defaultBindings,actions,normalizeBindings,consoleSignal} = await import(await moduleUrl('console-profile'));
+const consoleMap = consoleKeys(defaultBindings);
+assert.equal(defaultBindings.length,26);
+assert.deepEqual(normalizeBindings(['__proto__','constructor','bad','undo']),defaultBindings);
+const signals = new Set();
+defaultBindings.forEach((a,i)=>{
+  if(i===3) return assert.equal(a,'home');
+  assert.ok(Object.hasOwn(actions,a));
+  const code = parseShortcut(consoleSignal(i));
+  assert.equal(code, ((i>=24?3:i>=12?7:5)<<8) + 104 + i%12);
+  signals.add(code);
+});
+assert.equal(signals.size,25);
 assert.equal(keys.length, 24);
 assert.equal(normalizeWheelMode('__proto__'), 'keep');
 for (const plate of ['A','B','C','D']) for (const mirror of [false,true]) for (const rotation of [0,90,180,270]) {
@@ -25,6 +40,7 @@ for (const plate of ['A','B','C','D']) for (const mirror of [false,true]) for (c
   assert.equal(layout.cells[3].matrix, '3,0');
   assert.equal(layout.cells.length, plate === 'D' ? 24 : 21);
   layout.cells.forEach((cell, index) => assert.notEqual(deviceKeycode(keys[index], index), null));
+  layout.cells.forEach((cell,i)=>{if(i!==3) assert.equal(deviceKeycode(consoleMap[i],i),parseShortcut(consoleSignal(i)))});
 }
 for (const mode of Object.values(WHEEL_MODES)) if (mode.cw) {
   assert.notEqual(parseShortcut(mode.cw), null); assert.notEqual(parseShortcut(mode.ccw), null);

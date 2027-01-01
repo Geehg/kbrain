@@ -1,0 +1,18 @@
+.console-panel{background:#182128;color:#f4f8f9;border-radius:16px;padding:clamp(16px,2vw,26px);margin-bottom:18px;overflow-wrap:anywhere}
+.console-panel>span{font:600 .75rem var(--font-geist-mono),monospace;color:#c8f135;letter-spacing:.08em}
+.console-panel h2{font-size:clamp(1.35rem,2vw,1.8rem);letter-spacing:-.04em;margin:10px 0}
+.console-panel p,.console-panel li{font-size:1rem;color:#d4dee4;line-height:1.6;word-break:keep-all}
+.console-panel ol{padding-left:20px;margin:18px 0}
+.console-panel li+li{margin-top:5px}
+.console-panel small{display:block;line-height:1.65;color:#b7c9d0;margin-top:12px;font-size:.8125rem}
+.console-links{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.console-links a,.console-links button{font-weight:600;font-family:inherit;font-size:.875rem;display:inline-flex;align-items:center;padding:10px 12px;min-height:40px;background:#293841;color:#f3f8fb;border:0;border-radius:8px;text-decoration:none;cursor:pointer}
+.console-links a:first-child{background:#c8f135;color:#131b1e;font-weight:750}
+.console-links a:last-child{background:none;text-decoration:underline;text-underline-offset:4px}
+.console-panel summary{font-size:.875rem;cursor:pointer;padding:14px 0 4px;border-top:1px solid #394952}
+.console-binding{min-width:0;margin:16px 0}
+.console-binding label{display:block;font-size:.875rem;margin:0 0 6px}
+.console-binding select{width:100%;padding:10px 14px;border:1px solid #ced2d0;border-radius:8px;background:#fff;color:#161c1f;font-size:.9375rem}
+.console-binding dl{display:grid;grid-template-columns:auto 1fr;gap:12px;margin:20px 0;font-size:.9375rem}
+.console-binding dd{margin:0;font-weight:600}
+.console-tip{line-height:1.65;font-size:.9rem}

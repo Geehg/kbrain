@@ -6,6 +6,8 @@ import KineScene from './kine-scene';
 import ContextBasket from './context-basket';
 import { useKeySound } from './use-key-sound';
 import ActionEditor from './action-editor';
+import { consoleKeys, consoleSignal, defaultBindings, normalizeBindings } from './console-profile';
+import { ConsoleBinding, ConsolePanel } from './console-panel';
 import { ActionRunner, type ActionRunnerHandle } from './action-runner';
 import { actionIssue, assignmentIssue, deviceKeycode, parseShortcut, sanitizeActionSettings, type ActionType, type ActionSettings } from './deck-actions';
 import { CODEX_COMMANDS_URL, createCodexKeys, normalizeWheelMode, WHEEL_MODES, type WheelMode } from './codex-preset';
@@ -43,7 +45,7 @@ type KeyConfig = {
   tone?: 'dark' | 'lime';
   settings?: ActionSettings;
 };
-type Layer = { id: string; name: string; short: string; keys: KeyConfig[]; wheel?: WheelMode };
+type Layer = { id: string; name: string; short: string; keys: KeyConfig[]; bindings?:string[]; useEncoder?:boolean; wheel?: WheelMode };
 type Macro = { id: string; name: string; steps: string[] };
 type ConnectionMode = 'usb' | '2.4g' | 'bluetooth';
 type HardwareConfig = { plate: PlateId; mirrored: boolean; rotation: Rotation; connectionMode: ConnectionMode };
@@ -68,6 +70,10 @@ const enforceProtectedBluetoothKeys = (layer: Layer): Layer => {
 
 const homeFnKey = key('protected-home-fn', 'HOME/FN', 'system', 'LT(2,KC_HOME)', 'Bluetooth 및 무선 조합키 보호');
 const protectedActions = new Set(['LT(2,KC_HOME)', ...LK_KINE_BLUETOOTH_AUX.map((control) => control.action)]);
+const makeConsoleLayer = (bindings:string[],useEncoder=true):Layer => ({
+  id:'console', name:'AI CONSOLE', short:'WIN', bindings, useEncoder,
+  keys:[...consoleKeys(bindings),...protectedBluetoothKeys('console')],
+});
 
 const createDefaultConfig = (): DeckConfig => ({
   version: 1,
@@ -121,6 +127,7 @@ const createDefaultConfig = (): DeckConfig => ({
       key('sys-21','AI','system','Switch to AI layer'), key('sys-22','DEV','system','Switch to Develop layer'), key('sys-23','DESIGN','system','Switch to Design layer'), key('sys-24','SLEEP','system','Sleep display','', 'dark'),
       ...protectedBluetoothKeys('system'),
     ]},
+    makeConsoleLayer(defaultBindings),
   ],
   macros: [
     { id:'macro-dev', name:'Start dev server', steps:['프로젝트 폴더 열기','Terminal 실행','npm run dev','HUD 알림 표시'] },
@@ -144,6 +151,7 @@ const normalizeConfig = (candidate: DeckConfig): DeckConfig => {
     layers: defaults.layers.map((defaultLayer) => {
       const saved = candidate.layers.find((layer) => layer.id === defaultLayer.id);
       if (!saved) return defaultLayer;
+      if (defaultLayer.id==='console') return makeConsoleLayer(normalizeBindings(saved.bindings),saved.useEncoder!==false);
       return enforceProtectedBluetoothKeys({ ...defaultLayer, wheel: normalizeWheelMode(saved.wheel, defaultLayer.wheel ?? 'keep'), keys: defaultLayer.keys.map((fallback, index) => {
         const item=saved.keys?.[index];
         if(!item||typeof item!=='object') return fallback;
@@ -166,6 +174,7 @@ const normalizeConfig = (candidate: DeckConfig): DeckConfig => {
 const profilePresets = [
   { name: 'Content Studio', layerId: 'ai', description: 'AI 제작·검토 워크플로' },
   { name: 'GPT Codex', layerId: 'codex', description: 'Windows 공식 단축키 · 최근 작업 6개 · 휠' },
+  { name: 'AI Console', layerId: 'console', description: 'Windows 미니앱 · Codex와 Claude Code' },
   { name: 'Development Hub', layerId: 'dev', description: 'Codex·Claude·Git 작업' },
   { name: 'Design Lab', layerId: 'design', description: 'Figma·Adobe·에셋 작업' },
 ] as const;
@@ -243,7 +252,9 @@ export default function Home() {
 
   const activeLayer = useMemo(() => config.layers.find(layer => layer.id === activeLayerId) ?? config.layers[0], [config, activeLayerId]);
   const selectedIndex = activeLayer.keys.findIndex(item => item.id === selectedKeyId);
-  const protectedSelected = protectedActions.has(draft.action);
+  const consoleMode = activeLayer.id==='console';
+  const bindings = activeLayer.bindings ?? defaultBindings;
+  const protectedSelected = protectedActions.has(draft.action) || (consoleMode && selectedIndex===3);
   const hardware = config.hardware ?? defaultHardware;
   const physicalLayout = useMemo(() => transformLkKineLayout(hardware.plate, hardware.mirrored, hardware.rotation), [hardware]);
   const actionAssignments = useMemo(() => physicalLayout.cells.map((cell,index)=>({key:activeLayer.keys[index],index,matrix:cell.matrix})).filter(item=>item.matrix!==LK_KINE_HOME_FN.address), [physicalLayout.cells,activeLayer]);
@@ -322,11 +333,19 @@ export default function Home() {
     const next = config.layers.find(layer => layer.id === id) ?? config.layers[0];
     setActiveLayerId(next.id); setSelectedKeyId(next.keys[0].id); setDraft(next.keys[0]);
     setConfig(current => {
-      const updated = { ...current, activeLayerId: next.id };
+      const updated = { ...current, profile:profilePresets.find(p=>p.layerId===next.id)?.name??next.name, activeLayerId: next.id };
       localStorage.setItem('kbrain-command-deck-v1', JSON.stringify(updated));
       return updated;
     });
   };
+  const saveConsole = (values:string[], encoder=activeLayer.useEncoder) => {
+    const layer = makeConsoleLayer(normalizeBindings(values),encoder);
+    const next = {...config, layers:config.layers.map(item=>item.id===layer.id?layer:item),updatedAt:new Date().toISOString()};
+    setConfig(next);
+    localStorage.setItem('kbrain-command-deck-v1', JSON.stringify(next));
+    if (selectedIndex>=0) setDraft(layer.keys[selectedIndex]);
+  };
+  const updateConsole = (index:number, action:string) => saveConsole(bindings.map((value,i)=>i===index?action:value));
   const updateWheel = (wheel: WheelMode) => {
     setConfig(current => {
       const next = { ...current, layers: current.layers.map(layer => layer.id === activeLayerId ? { ...layer, wheel } : layer), updatedAt: new Date().toISOString() };
@@ -355,7 +374,7 @@ export default function Home() {
     const file = event.target.files?.[0]; if (!file) return;
     if(file.size>1024*1024) { flash('설정 파일은 1MB 이하만 가져올 수 있습니다'); event.target.value=''; return; }
     const reader = new FileReader();
-    reader.onload = () => { try { const imported = JSON.parse(String(reader.result)) as DeckConfig; if (imported.version !== 1 || !Array.isArray(imported.layers) || !imported.layers[0]?.keys[0]) throw new Error(); const next=normalizeConfig(imported); const first=next.layers[0].keys[0]; setConfig(next); setActiveLayerId(next.layers[0].id); setSelectedKeyId(first.id); setDraft(first); localStorage.setItem('kbrain-command-deck-v1', JSON.stringify(next)); flash('설정을 가져왔습니다'); } catch { flash('올바른 Command Deck JSON이 아닙니다'); } };
+    reader.onload = () => { try { const imported = JSON.parse(String(reader.result)) as DeckConfig; if (imported.version !== 1 || !Array.isArray(imported.layers) || !imported.layers[0]?.keys[0]) throw new Error(); const next=normalizeConfig(imported); const layer=next.layers.find(item=>item.id===next.activeLayerId)??next.layers[0]; const first=layer.keys[0]; setConfig(next); setActiveLayerId(layer.id); setSelectedKeyId(first.id); setDraft(first); localStorage.setItem('kbrain-command-deck-v1', JSON.stringify(next)); flash('설정을 가져왔습니다'); } catch { flash('올바른 Command Deck JSON이 아닙니다'); } };
     reader.readAsText(file); event.target.value='';
   };
   const selectProfile = (name: string, layerId: string) => {
@@ -446,19 +465,19 @@ export default function Home() {
       ...Array.from({length:layerCount}, (_, layer) => LK_KINE_BLUETOOTH_AUX.map((control) => ({ layer, ...control }))).flat(),
     ];
     const assignments = [...presetAssignments, ...protectedAssignments];
-    const wheel = WHEEL_MODES[normalizeWheelMode(activeLayer.wheel)];
+    const wheel = consoleMode && activeLayer.useEncoder!==false ? {label:'AI Console',cw:consoleSignal(25),ccw:consoleSignal(24)} : WHEEL_MODES[normalizeWheelMode(activeLayer.wheel)];
     const encoder = wheel.cw ? [
       { layer: targetLayer, clockwise: false, keycode: parseShortcut(wheel.ccw)! },
       { layer: targetLayer, clockwise: true, keycode: parseShortcut(wheel.cw)! },
     ] : [];
-    if (!window.confirm(`${config.profile} · ${activeLayer.name}: 설정 완료 ${presetAssignments.length}개를 Layer 0에 기록합니다.\n미설정 ${skipped.length}개는 기존 키코드를 유지합니다${skipped.length?': '+skipped.map(({key})=>key.label).join(', '):''}.\n휠: ${wheel.label}${encoder.length ? ' · E0 양방향 백업 및 검증' : ''}\n\n단축키는 현재 활성 앱에 전달됩니다. 단축키 외의 액션은 사이트 실행 모드 또는 Windows 실행 파일이 있어야 작동합니다. 기록 성공은 프로그램 실행 성공이 아닙니다.\n\nHOME/FN, Fn 조합과 BT1/BT2/BT3는 보호합니다. 계속할까요?`)) return;
+    if (!window.confirm(`${config.profile} · ${activeLayer.name}: 설정 완료 ${presetAssignments.length}개를 Layer 0에 기록합니다.\n미설정 ${skipped.length}개는 기존 키코드를 유지합니다${skipped.length?': '+skipped.map(({key})=>key.label).join(', '):''}.\n휠: ${wheel.label}${encoder.length ? ' · E0 양방향 백업 및 검증' : ''}\n\n${consoleMode?"Windows 미니앱이 실행 중일 때 지정한 창을 제어합니다. 다른 키보드의 동일한 단축키에도 반응합니다.":"단축키는 현재 활성 앱에 전달됩니다. 단축키 외의 액션은 사이트 실행 모드 또는 Windows 실행 파일이 있어야 작동합니다. 기록 성공은 프로그램 실행 성공이 아닙니다."}\n\nHOME/FN, Fn 조합과 BT1/BT2/BT3는 보호합니다. 계속할까요?`)) return;
     setKeyTestEnabled(false);
     setApplyState({status:'applying',done:0,total:assignments.length,message:'현재 키맵을 백업하고 있습니다'});
     try {
       await applyDevicePreset(client, assignments, encoder, (done, total, label) => setApplyState({status:'applying',done,total,message:`${label} 검증 완료`}));
       const total = assignments.length + encoder.length;
       setApplyState({status:'success',done:total,total,message:`키 ${presetAssignments.length}개 + 무선 보호 검증 완료 · ${encoder.length ? '휠 양방향 검증 완료' : '기기 휠 유지'} · 미설정 ${skipped.length}개 유지`});
-      flash(activeLayer.id === 'codex' ? '키코드 기록 완료 · Windows에서 Codex 창을 활성화하고 사용하세요' : '키코드 기록 완료 · 앱·웹 액션은 실행 모드 연결 필요');
+      flash(consoleMode ? "기록 완료 · Windows 미니앱 설정에서 신호 테스트를 켜세요" : activeLayer.id === 'codex' ? '키코드 기록 완료 · Windows에서 Codex 창을 활성화하고 사용하세요' : '키코드 기록 완료 · 앱·웹 액션은 실행 모드 연결 필요');
     } catch (error) {
       const message = error instanceof Error ? error.message : '프리셋 적용 실패';
       setApplyState({status:'error',done:0,total:assignments.length,message});
@@ -502,7 +521,7 @@ export default function Home() {
           </div>
           <p className="eyebrow layer-title">PRESET LAYERS</p>
           {config.layers.map((layer,index) => <button className={`layer-button ${activeLayer.id === layer.id ? 'active' : ''}`} key={layer.id} onClick={() => switchLayer(layer.id)}><span>0{index+1}</span>{layer.name}</button>)}
-          <div className="rail-footer"><span>5개 프리셋 · 적용 대상: 기기 Layer 0</span><button onClick={() => flash('설정은 이 브라우저에 자동 저장됩니다')}>⚙ 환경설정</button></div>
+          <div className="rail-footer"><span>{config.layers.length}개 프리셋 · 적용 대상: 기기 Layer 0</span><button onClick={() => flash('설정은 이 브라우저에 자동 저장됩니다')}>⚙ 환경설정</button></div>
         </aside>
 
         <section className="canvas-panel">
@@ -515,10 +534,14 @@ export default function Home() {
           {activeLayer.id === 'codex' && <section className="codex-preset-panel" aria-label="GPT Codex 실사용 안내">
             <div><p className="eyebrow">WINDOWS DESKTOP · DIRECT KEYS</p><h2>작업 여섯 개. 손끝으로 전환.</h2><p>최근 작업 1–6, 응답 대기 작업, 모델 메뉴와 개발 도구를 실제 단축키로 연결합니다. 기본 구성은 별도 실행 파일·API 키가 필요 없습니다.</p></div>
             <div className="codex-chips"><span>RECENT 1–6</span><span>ATTENTION</span><span>MODEL</span><span>REVIEW / TERMINAL</span><span>BT SAFE ×3</span></div>
+            <div className="console-links"><button type="button" onClick={()=>switchLayer('console')}>Claude Code와 함께 사용 · Windows 미니앱 →</button></div>
             <details><summary>적용 순서와 가능한 범위 확인</summary><ol><li>USB-C 연결 → 이 프리셋의 키·휠 확인 → 「프리셋을 기기에 적용」.</li><li>Windows의 Codex 데스크톱 창을 활성화하고 NEW·COMMAND부터 테스트하세요. 단축키를 바꾼 경우 오른쪽 키 설정도 맞춰야 합니다.</li><li>BT1/2/3으로 Windows에 연결하면 저장한 키 입력을 무선으로 사용합니다. 사이트를 열어둘 필요가 없습니다.</li></ol><p>현재 앱의 Codex 모드용입니다. ChatGPT 웹·Codex CLI·다른 앱의 단축키와는 다릅니다. RECENT는 고정 에이전트가 아닌 최근 작업 순서이며, 휠은 현재 화면에 따라 작업 또는 탭을 전환합니다.</p><p>자동 승인·강제 중단·모델 자동 변경을 기본 키에 넣지 않았습니다. LED 작업 상태 자동 수신과 물리 LED 제어는 아직 연동되지 않았습니다. 버튼 클릭은 설정 선택이며 Codex를 원격 조작하지 않습니다.</p><p>이는 사이트의 추가 프리셋입니다. 적용하면 기기 Layer 0를 교체하며, 화면 프리셋 선택만으로 실제 장치가 전환되지는 않습니다. Home/Fn과 무선용 Layer 2는 보존합니다.</p><a href={CODEX_COMMANDS_URL} target="_blank" rel="noreferrer">공식 Windows 단축키 ↗</a> · <a href="/guide#codex">Codex 활용 가이드 →</a></details>
           </section>}
 
-          <div className="wheel-settings"><label htmlFor="wheel-mode">E0 휠 동작</label><select id="wheel-mode" value={normalizeWheelMode(activeLayer.wheel)} disabled={applyState.status==='applying'} onChange={event => updateWheel(normalizeWheelMode(event.target.value))}>{Object.entries(WHEEL_MODES).map(([id, mode]) => <option key={id} value={id}>{mode.label}</option>)}</select><small>{WHEEL_MODES[normalizeWheelMode(activeLayer.wheel)].cw ? `반시계: ${WHEEL_MODES[normalizeWheelMode(activeLayer.wheel)].ccw} / 시계: ${WHEEL_MODES[normalizeWheelMode(activeLayer.wheel)].cw} · USB 적용 시 지원 확인·읽기 검증` : '휠에는 기록하지 않습니다. 다른 프리셋에서 저장한 휠 동작도 그대로 유지됩니다.'}</small></div>
+          {consoleMode ? <>
+            <ConsolePanel bindings={bindings} onSet={updateConsole}/>
+            <div className="wheel-settings"><label><input type="checkbox" checked={activeLayer.useEncoder!==false} disabled={applyState.status==='applying'} onChange={e=>saveConsole(bindings,e.target.checked)}/> E0 휠도 기기에 기록</label><small>휠을 지원하지 않는 펌웨어라면 해제하고 다시 적용하세요. 해제하면 기존 휠 신호가 유지됩니다.</small></div>
+          </> : <div className="wheel-settings"><label htmlFor="wheel-mode">E0 휠 동작</label><select id="wheel-mode" value={normalizeWheelMode(activeLayer.wheel)} disabled={applyState.status==='applying'} onChange={event => updateWheel(normalizeWheelMode(event.target.value))}>{Object.entries(WHEEL_MODES).map(([id, mode]) => <option key={id} value={id}>{mode.label}</option>)}</select><small>{WHEEL_MODES[normalizeWheelMode(activeLayer.wheel)].cw ? `반시계: ${WHEEL_MODES[normalizeWheelMode(activeLayer.wheel)].ccw} / 시계: ${WHEEL_MODES[normalizeWheelMode(activeLayer.wheel)].cw} · USB 적용 시 지원 확인·읽기 검증` : '휠에는 기록하지 않습니다. 다른 프리셋에서 저장한 휠 동작도 그대로 유지됩니다.'}</small></div>}
 
           <div className="hardware-toolbar" aria-label="물리 배열 설정">
             <div className="hardware-options-scroll" aria-label="배열 및 키 테스트 옵션">
@@ -534,21 +557,21 @@ export default function Home() {
 
           <div className="device-view-switch" aria-label="키패드 표시 방식">
             <div className="key-sound-controls"><label title="화면의 키를 클릭할 때 합성 기계식 키음 재생"><input type="checkbox" checked={keySound.enabled} onChange={e => keySound.toggle(e.target.checked)} />키음</label><label className="key-sound-volume">음량<input type="range" aria-label="키음 음량" min="0" max="100" step="5" value={keySound.volume} disabled={!keySound.enabled} onChange={e => keySound.changeVolume(Number(e.target.value))} /><output>{keySound.volume}%</output></label>{keySound.unavailable && <small role="status">브라우저의 소리 재생 권한을 확인하세요</small>}</div>
-            <button onClick={()=>document.getElementById('key-inspector')?.scrollIntoView({block:'start',behavior:'smooth'})}>키 세부 설정 ↓</button><button onClick={()=>document.getElementById('action-runner')?.scrollIntoView({block:'center',behavior:'smooth'})}>실행 모드 ↓</button>
+            <button onClick={()=>document.getElementById('key-inspector')?.scrollIntoView({block:'start',behavior:'smooth'})}>키 세부 설정 ↓</button>{!consoleMode && <button onClick={()=>document.getElementById('action-runner')?.scrollIntoView({block:'center',behavior:'smooth'})}>실행 모드 ↓</button>}
           </div>
           <div className="device-stage"><div>
             <div className="device-label"><span>NOVA KINE · PLATE {hardware.plate}</span><small>{hardware.rotation===90||hardware.rotation===270?'LANDSCAPE':'PORTRAIT'} · {hardware.mirrored?'RIGHT MIRROR':'LEFT STANDARD'} · {physicalLayout.cells.length} KEYS + 3 AUX + E0</small></div>
             <KineScene plate={hardware.plate} mirrored={hardware.mirrored} rotation={hardware.rotation} keys={modelKeys} selectedId={selectedKeyId} pressed={pressedKeys} tested={testedKeys} connected={deviceState==='connected' && hardware.connectionMode==='usb'} onSelect={id => { const item=id===homeFnKey.id?homeFnKey:activeLayer.keys.find(key=>key.id===id); if(item) clickKey(item); }} />
             <div className={`test-readout ${keyTestEnabled?'active':''} ${applyState.status}`}><span><i/>{keyTestEnabled ? pressedKeys.size ? `입력 감지 · ${[...pressedKeys].map(value=>`M[${value}]`).join(' ')}` : testSource==='keyboard' ? '브라우저 키 입력 대기 · VIA Matrix 보안 모드' : '실제 키를 눌러 매트릭스를 확인하세요' : '키 테스트 꺼짐'}</span><b>{applyState.message || (deviceState==='connected' ? `VIA ${deviceInfo?.protocol}` : 'USB-C 연결 필요')}</b></div>
           </div></div>
-          <ActionRunner key={`${activeLayer.id}-${hardware.plate}-${hardware.mirrored}`} ref={actionRunnerRef} assignments={actionAssignments} testing={keyTestEnabled||applyState.status==='applying'} profile={`${config.profile} / ${activeLayer.name}`}/>
+          {!consoleMode && <ActionRunner key={`${activeLayer.id}-${hardware.plate}-${hardware.mirrored}`} ref={actionRunnerRef} assignments={actionAssignments} testing={keyTestEnabled||applyState.status==='applying'} profile={`${config.profile} / ${activeLayer.name}`}/>}
           <footer className="status-strip"><span><i className={deviceState==='connected'?'live':''} /> {deviceState==='connected'?'LK-KINE VIA 연결됨':'오프라인 설계 모드'}</span><span>{physicalLayout.cells.length} KEYS · BT SAFE ×3 · E0</span><span>Matrix 5×12 · Plate {hardware.plate} · {hardware.rotation}°</span><button onClick={checkSync}>{deviceInfo?'키 테스트':'장치 연결'} ↗</button></footer>
         </section>
 
         <aside id="key-inspector" className="inspector">
           <p className="eyebrow">SELECTED KEY</p>
           <div className="selected-summary"><span>{draft.glyph}</span><div><strong>{draft.label}</strong><small>{protectedSelected?'WIRELESS SAFE · 변경 잠금':`Key ${String(selectedIndex+1).padStart(2,'0')} · Layer ${String(config.layers.indexOf(activeLayer)+1).padStart(2,'0')}`}</small></div></div>
-          {protectedSelected ? <div className="protected-key-note"><b>무선 연결 보호 키</b><p>{draft.action==='LT(2,KC_HOME)'?'짧게 누르면 Home, 길게 누르면 제조사 Layer 2가 열립니다. 이 키를 보존해야 기존 Home + 1/2/3 페어링 조합을 계속 사용할 수 있습니다.':`${draft.label}는 LK-KINE 펌웨어의 ${draft.action} 키코드를 직접 실행합니다. 짧게 눌러 채널을 전환하고 3-5초 길게 눌러 해당 슬롯을 페어링하세요.`}</p><span>모든 프리셋과 장치 레이어에 자동 적용됩니다.</span></div> : <>
+          {protectedSelected ? <div className="protected-key-note"><b>무선 연결 보호 키</b><p>{(draft.action==='LT(2,KC_HOME)'||selectedIndex===3)?'짧게 누르면 Home, 길게 누르면 제조사 Layer 2가 열립니다. 이 키를 보존해야 기존 Home + 1/2/3 페어링 조합을 계속 사용할 수 있습니다.':`${draft.label}는 LK-KINE 펌웨어의 ${draft.action} 키코드를 직접 실행합니다. 짧게 눌러 채널을 전환하고 3-5초 길게 눌러 해당 슬롯을 페어링하세요.`}</p><span>모든 프리셋과 장치 레이어에 자동 적용됩니다.</span></div> : consoleMode ? <><ConsoleBinding index={selectedIndex} bindings={bindings} onSet={updateConsole}/><p className="console-tip">변경 사항은 이 브라우저에 자동 저장됩니다. 미니앱 설정 파일을 다시 받아 실행 중인 창에 놓으세요. 키 동작만 바꿀 때는 USB로 다시 기록할 필요가 없습니다.</p></> : <>
             {activeLayer.id === 'codex' && <div className="codex-key-note"><b>Windows · 활성 창에 키 입력</b><p>{draft.kind === 'keyboard' ? `${draft.settings?.shortcut ?? draft.action} — ${draft.prompt}` : '기본 단축키가 아닌 사용자 지정 액션입니다. 실행 모드의 연결 조건을 확인하세요.'}</p><small>직접 키 입력에는 사이트의 실행 전 확인·HUD 옵션이 개입하지 않습니다. 다른 앱에 포커스가 있으면 그 앱이 입력을 받습니다.</small></div>}
             <div className="field-pair"><div><label htmlFor="label">키 라벨</label><input id="label" value={draft.label} onChange={e => setDraft({...draft,label:e.target.value.toUpperCase().slice(0,10)})} /></div><div><label htmlFor="glyph">아이콘</label><input id="glyph" value={draft.glyph} onChange={e => setDraft({...draft,glyph:e.target.value.slice(0,3)})} /></div></div>
             <label>액션 유형</label>

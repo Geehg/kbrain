@@ -18,7 +18,7 @@ const manualUrl = 'https://cdn.shopify.com/s/files/1/0815/1800/2452/files/Nova_K
 
 const contents = [
   ['device','장치 도면'], ['start','빠른 시작'], ['connect','연결 방법'], ['keys','조합키'],
-  ['actions','앱·웹·AI 실행'], ['context','컨텍스트 바구니'], ['codex','GPT Codex 전용'], ['led-notifications','LED·작업 알림'], ['via','VIA 설정'], ['layout','플레이트 배열'], ['firmware','펌웨어'], ['package','구성품'],
+  ['actions','앱·웹·AI 실행'], ['context','컨텍스트 바구니'], ['miniapp','Windows 미니앱'], ['codex','GPT Codex 전용'], ['led-notifications','LED·작업 알림'], ['via','VIA 설정'], ['layout','플레이트 배열'], ['firmware','펌웨어'], ['package','구성품'],
 ];
 
 function Combo({ keys, title, copy }: { keys:string[]; title:string; copy:string }) {
@@ -115,6 +115,30 @@ export default function GuidePage() {
             </div>
           </section>
 
+          <section id="miniapp" className="guide-section">
+            <div className="section-number">WIN</div>
+            <div className="section-copy">
+              <p className="guide-eyebrow">NOVA KINE · AI CONSOLE</p>
+              <h2>한 키패드로 Codex와 Claude Code 전환하기</h2>
+              <p><a href="/nova-console-win-x64.zip" download>Windows x64 미니앱 받기 ↓</a> · Windows 10 최신판 및 11용 서명되지 않은 휴대용 앱입니다. 압축을 개인 전용 폴더에 풀고 일반 사용자로 NovaConsole.exe를 실행하세요. 사이트는 설정 후 닫아도 됩니다.</p>
+              <div className="step-list">
+                <div><b>1</b><span><strong>제어할 창 지정</strong><small>Codex 데스크톱에서 Codex 모드를 여세요. 미니앱에서 ‘Codex 창 지정’을 누른 뒤 3초 안에 해당 창을 클릭하세요. Windows Terminal의 전용 창에서 Claude Code를 실행하고 ‘Claude 터미널 지정’도 같은 방법으로 연결하세요. 하나만 써도 됩니다. 창을 닫거나 미니앱을 재시작하면 다시 지정하세요.</small></span></div>
+                <div><b>2</b><span><strong>사이트에서 AI CONSOLE 선택</strong><small>기존 설정을 내보내고 USB로 연결한 다음 배열을 확인하고 ‘프리셋을 기기에 적용’을 누르세요. Layer 0에 전용 신호를 기록합니다. HOME/FN과 BT 1–3은 보호됩니다. E0 읽기가 실패하면 휠 기록을 해제하고 다시 시도하세요.</small></span></div>
+                <div><b>3</b><span><strong>설정 → 신호 테스트</strong><small>키를 누르고 휠을 돌려 미니앱 상단에 번호와 동작이 뜨는지 확인하세요. 테스트를 끄고 SLOT 1로 전환해 보세요. Bluetooth에서도 같은 신호를 사용합니다. 다른 PC에서는 그 PC에도 미니앱이 필요합니다.</small></span></div>
+                <div><b>4</b><span><strong>자주 쓰는 동작 바꾸기</strong><small>사이트에서 키를 클릭하거나 휠 편집을 열어 동작을 고르세요. ‘미니앱 설정 받기’로 저장한 nova-console.json을 미니앱 창에 끌어 놓고 확인하세요. 처음 기본값을 쓸 때는 생략하세요. 설정은 이 PC에 저장되며 실시간 동기화되지 않습니다.</small></span></div>
+              </div>
+              <h3>기본 키와 휠</h3>
+              <p>CODEX와 CLAUDE는 대상을 고정합니다. AUTO는 마지막으로 활성화한 연결 창을 따릅니다. 단축키를 보낼 때 해당 창이 앞으로 옵니다. SLOT 1–6은 Codex 최근 대화 순서 또는 터미널 탭 순서입니다. 휠은 이전·다음으로 이동하며 앱의 탭 전환 설정에 따라 순서가 달라집니다.</p>
+              <p>MODEL은 최근 모델 또는 Claude 모델 메뉴, CHECK는 응답 대기 작업 또는 할 일 목록, REVIEW는 변경 검토 또는 상세 기록을 엽니다. NEW는 Claude에서 터미널 탭만 엽니다. 새 탭에서 직접 Claude를 실행하세요. 자동 승인과 자동 전송은 없습니다.</p>
+              <p>COLLECT는 직접 복사한 텍스트·이미지·파일 경로를 메모리에 담습니다. BUNDLE로 텍스트 묶음을 복사한 뒤 검토하고 붙여넣으세요. 파일은 직접 첨부하고 가장 최근 이미지는 ‘이미지 복사’를 이용하세요. 웹 바구니와 별개이며 종료하면 비워집니다.</p>
+              <h3>작업 알림 연결은 선택 사항입니다</h3>
+              <p>미니앱의 ‘설정 → 작업 알림’에서 사용하는 도구만 연결하세요. 기존 사용자 설정 파일을 옆에 백업한 뒤 Codex의 hooks.json 또는 Claude의 settings.json에 실행 파일 경로를 등록합니다. 세션을 재시작한 뒤 /hooks에서 검토하세요. 앱 이동·삭제 전에 반드시 해제하세요.</p>
+              <p>지원하는 로컬 환경에서 진행·입력 대기·응답 종료·중단 및 Claude 오류 등 마지막 이벤트를 최근 6개 세션까지 표시합니다. 대화 번호와 무관하며 실제 LED는 변경하지 않습니다. 앱이 꺼져 있을 때 발생한 이벤트는 복구되지 않습니다. WSL·원격 환경과 훅을 차단한 조직에서는 알림이 제한됩니다.</p>
+              <h3>키가 반응하지 않을 때</h3>
+              <p>관리자 권한 없이 두 앱을 실행하고, 입력 정지와 테스트 모드를 해제하세요. 창 전환이 막히면 대상 창을 직접 선택하세요. 전역 단축키는 모든 키보드에서 공유되며 F13–F24 조합이 충돌할 수 있습니다. 전용 터미널의 모든 탭에서 Claude가 실행 중인지, 앱의 기본 단축키를 바꾸지 않았는지 확인하세요.</p>
+              <p><a href={CODEX_COMMANDS_URL} target="_blank" rel="noreferrer">Codex 단축키</a> · <a href="https://developers.openai.com/codex/hooks" target="_blank" rel="noreferrer">Codex 알림</a> · <a href="https://code.claude.com/docs/en/keybindings" target="_blank" rel="noreferrer">Claude Code 단축키</a> · <a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noreferrer">Claude Code 알림</a></p>
+            </div>
+          </section>
           <section id="codex" className="guide-section">
             <div className="section-number">GPT</div><div className="section-copy"><p className="guide-eyebrow">CODEX DESKTOP · WINDOWS</p><h2>구체적인 Codex 작업 도구로 사용하기</h2>
               <p>「GPT CODEX」는 기존 AI AGENTS와 별도로 추가한 Windows 데스크톱용 프리셋입니다. 작업 전환과 편집 도구를 직접 키 입력으로 실행하며 기본 구성에는 별도 프로그램이나 API 키가 필요 없습니다. ChatGPT 웹이나 Codex CLI용 키맵은 아닙니다.</p>
